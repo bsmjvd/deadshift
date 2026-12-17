@@ -10,3 +10,4 @@ Prototype verified in Chrome with Playwright including mouse input, kills, death
 Combat verified with Chrome headshot, reload, switching and animated death. Blender previews and five in-game views reviewed.
 Survival verified by accelerated Chrome run with unlimited precision shots (186 kills), boss volley, armor, normal combat and in-game variant review. Bulkier backs may settle slightly into the ground on death.
 City assembled and reviewed with a 1,100-route navigation sample and both Chrome scenarios passing.
+Menus, HUD, shop, upgrades, loadout, difficulty, rebinding and local saves added. Chrome verified menu start, locked slots, SMG purchase, death stats, restart and record persisting after reload.

@@ -3,7 +3,7 @@ import {Horde} from './ai'
 import {Director} from './waves'
 import {collect,drop,type Item} from './items'
 import {wallDistance} from './world'
-import {Arsenal} from './weapons'
+import {Arsenal,weapons} from './weapons'
 import {Enemy,type Kind} from './enemy'
 
 export type Impact={x:number,y:number,z:number,blood:boolean}
@@ -19,6 +19,7 @@ export class Game {
   enemies:Enemy[]
   byType:Record<Kind,number>={Walker:0,Runner:0,Tank:0,Spitter:0,Boss:0}
   used=new Set<string>()
+  owned=weapons.map((_,i)=>!i)
   constructor(difficulty=1){
     this.director=new Director(difficulty)
     this.enemies=[new Enemy(0,-4,1,'Walker',this.director.mode.hp)]
@@ -41,7 +42,7 @@ export class Game {
   aiming=false
   get won(){return this.director.won}
   select(slot:number){
-    if(slot!==this.guns.slot){this.guns.select(slot);this.sound('switch')}
+    if(slot!==this.guns.slot&&this.owned[slot]){this.guns.select(slot);this.sound('switch')}
   }
   reload(){if(this.guns.refill())this.sound('reload')}
   private trace(yaw:number,pitch:number){

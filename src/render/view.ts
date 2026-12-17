@@ -24,7 +24,7 @@ export class View {
     const resize=()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
     addEventListener('resize',resize);resize()
   }
-  draw(g:Game,dt:number){
+  draw(g:Game,dt:number,menu=false){
     const p=g.player
     this.camera.position.set(p.x,p.eye,p.z)
     this.sky.position.copy(this.camera.position)
@@ -57,6 +57,7 @@ export class View {
       obj.position.set(item.x,item.y+Math.sin(g.time*3)*.07,item.z)
     }
     this.gun.update(g)
+    if(menu)this.gun.root.visible=false
     this.fx.step(g,dt)
     this.renderer.render(this.scene,this.camera)
   }

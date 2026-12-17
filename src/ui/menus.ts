@@ -1,0 +1,113 @@
+import {profile,available,unlockAt,save,offers} from '../sim/progression'
+import {difficulties} from '../sim/waves'
+import {weapons} from '../sim/weapons'
+import type {Game} from '../sim/game'
+import {icon,print} from './identity'
+const logo=print()
+const menu=document.querySelector('main')!
+const actions=['Forward','Back','Left','Right','Reload','Trade','Jump','Sprint','Crouch','Slot 1','Slot 2','Slot 3','Slot 4','Slot 5']
+const key=(s:string)=>s.replace(/^(Digit|Key)/,'').replace(/(Left|Right)$/,'')
+const button=(id:string,text:string,cls='',disabled=false)=>`<button data-id="${id}" class="${cls}" ${disabled?'disabled':''}>${text}</button>`
+const back=button('back',icon('back')+'Back','back')
+const start=button('start',icon('play')+'Start run','primary')
+const links=['loadout','settings','controls','credits'].map(x=>button(x,icon(x)+x,'link')).join('')
+export type Screen='home'|'loadout'|'controls'|'settings'|'credits'|'pause'|'end'|'shop'
+export class Menus{
+  screen:Screen='home'
+  paused=false
+  rebind=''
+  constructor(readonly run:(reset:boolean)=>void,readonly settings:()=>void,readonly game:()=>Game){
+    menu.onclick=e=>{
+      const id=(e.target as Element).closest('button')?.dataset.id
+      if(!id)return
+      const g=game(),[action,arg]=id.split(':')
+      this.rebind=''
+      switch(action){
+        case 'back':this.show(this.paused?'pause':'home');return
+        case 'start':run(true);return
+        case 'resume':run(false);return
+        case 'full':if(document.fullscreenElement)void document.exitFullscreen();else void document.documentElement.requestFullscreen();return
+        case 'sound':profile.volume=profile.volume?0:.65;break
+        case 'slot':profile.slot=+arg;break
+        case 'quality':profile.quality=+arg;break
+        case 'mode':profile.difficulty=+arg;break
+        case 'bind':this.rebind=arg;break
+        case 'reset':for(const k in profile.bindings)profile.bindings[k]=k;break
+        case 'buy':offers(g)[+arg].buy();break
+        case 'equip':g.select(+arg);break
+        default:this.show(id as Screen);return
+      }
+      save();settings();this.show(this.screen)
+    }
+    menu.oninput=e=>{
+      const el=e.target as HTMLInputElement
+      if(el.name==='volume')profile.volume=el.valueAsNumber
+      else profile.sensitivity=el.valueAsNumber
+      el.nextElementSibling!.textContent=el.name==='volume'?Math.round(profile.volume*100)+'%':profile.sensitivity.toFixed(2)
+      save();settings()
+    }
+  }
+  keydown(e:KeyboardEvent){
+    if(this.rebind){
+      e.preventDefault()
+      const b=profile.bindings
+      if(e.code!=='Escape'&&/^(Key[A-Z]|Digit[0-9]|Space|ShiftLeft|ControlLeft|Arrow(Up|Down|Left|Right))$/.test(e.code)){
+        const old=Object.keys(b).find(k=>b[k]===e.code)
+        if(old)b[old]=b[this.rebind]
+        b[this.rebind]=e.code;save()
+      }
+      this.rebind='';this.show('controls');return
+    }
+    if(e.code==='Escape'&&!['home','end','pause','shop'].includes(this.screen))this.show(this.paused?'pause':'home')
+  }
+  clear(){menu.innerHTML='';menu.className=''}
+  show(screen:Screen){
+    const g=this.game(),p=profile
+    this.screen=screen
+    if(screen==='home')this.paused=false
+    if(screen==='pause')this.paused=true
+    menu.className=screen
+    if(screen==='home'){
+      menu.innerHTML=`<section class="splash"><h1><img alt="Deadshift" src="${logo}"></h1>
+        <div class="subtitle"><i></i>City survival<i></i></div>
+        <nav>${button('loadout',icon('play')+'Play','primary')}${links}</nav></section>
+        <footer><div>${icon('trophy')} Best wave <strong>${String(p.best).padStart(2,'0')}</strong></div><div>${icon('skull')} Most kills <strong>${p.record}</strong></div></footer>
+        <aside><button data-id="sound" aria-label="${p.volume?'Mute':'Enable sound'}">${icon(p.volume?'sound':'mute')}</button><button data-id="full" aria-label="Toggle fullscreen">${icon('expand')}</button></aside>`
+      return
+    }
+    const choices=(list:string[],sel:number,id:string)=>'<div class="choices">'+list.map((x,i)=>button(id+':'+i,x,sel===i?'selected':'')).join('')+'</div>'
+    let body='',title:string=screen
+    if(screen==='loadout'){
+      const w=weapons[p.slot]
+      title='Loadout'
+      body=`<label>Difficulty</label>${choices(difficulties.map(m=>m.name),p.difficulty,'mode')}
+        <label>Starting weapon</label><div class="options">${weapons.map((w,i)=>button('slot:'+i,w.name+'<small>'+(available(i)?w.mag+' rounds':'Survive wave '+unlockAt[i])+'</small>',i===p.slot?'selected':'',!available(i))).join('')}</div>
+        <p>${w.damage}${w.pellets>1?' × '+w.pellets:''} damage &nbsp; / &nbsp; ${w.rpm} RPM &nbsp; / &nbsp; ${w.reload}s reload</p>
+        <p>Survive 10 waves. Buy gear between waves with <kbd>${key(p.bindings.KeyE)}</kbd>.</p>${start}${back}`
+    }else if(screen==='pause'){
+      title='Paused'
+      body=button('resume',icon('play')+'Resume','primary')+button('settings','Settings','link')+button('controls','Controls','link')+button('start','Restart','link')+button('home','Main menu','link')
+    }else if(screen==='controls'){
+      const bindings=Object.keys(p.bindings)
+      body=`<p>Mouse to look &nbsp; / &nbsp; Left click to fire &nbsp; / &nbsp; Right click to aim &nbsp; / &nbsp; Esc to pause</p><div class="mapping">${bindings.map((k,i)=>button('bind:'+k,actions[i]+'<kbd>'+(this.rebind===k?'Press key':key(p.bindings[k]))+'</kbd>')).join('')}</div><p>Select an action to change its key.</p>${button('reset','Restore defaults','back')}${back}`
+    }else if(screen==='settings'){
+      body=`<label>Graphics</label>${choices(['Low','Medium','High'],p.quality,'quality')}
+        <label>Sound volume</label><div class="range"><input aria-label="Sound volume" name="volume" type="range" min="0" max="1" step=".01" value="${p.volume}"><b>${Math.round(p.volume*100)}%</b></div>
+        <label>Mouse sensitivity</label><div class="range"><input aria-label="Mouse sensitivity" name="sensitivity" type="range" min=".1" max="5" step=".05" value="${p.sensitivity}"><b>${p.sensitivity.toFixed(2)}</b></div>${back}`
+    }else if(screen==='shop'){
+      title='Supply drop'
+      body=`<label>Wave ${g.director.wave} clear &nbsp; / &nbsp; $${g.cash}</label><div class="choices">${weapons.map((w,i)=>g.owned[i]?button('equip:'+i,w.id,i===g.guns.slot?'selected':''):'').join('')}</div>
+       <div class="options">${offers(g).map((o,i)=>button('buy:'+i,o.label+'<small>$'+o.price+'</small>','',o.disabled)).join('')}</div>
+       <p>Upgrades last until the end of this run.</p>${button('resume','Return to street','primary')}`
+    }else if(screen==='end'){
+      title=g.won?'City cleared':'You died'
+      const minutes=Math.floor(g.time/60),seconds=String(Math.floor(g.time%60)).padStart(2,'0')
+      body=`<label>Waves survived &nbsp; ${g.director.completed}/10 &nbsp; · &nbsp; Best ${p.best}</label>
+      <p>${g.kills} kills &nbsp; / &nbsp; ${minutes}:${seconds} survived</p><div class="summary">${Object.entries(g.byType).map(([k,n])=>'<div>'+k+'<b>'+n+'</b></div>').join('')}</div>
+      <p>Weapons used &nbsp; ${[...g.used].join(', ')||'None'}</p>${button('start','Restart','primary')}${button('home','Main menu','back')}`
+    }else{
+      body='<label>Deadshift · City Survival</label><p>An original browser game built by Codex agents using TypeScript and Three.js.</p><p>Models, rigs and animations created with Blender. Mesh compression by glTF Transform and Meshoptimizer. Sound synthesized with Web Audio.</p>'+back
+    }
+    menu.innerHTML='<section class="panel"><h2>'+title+'</h2>'+body+'</section>'
+  }
+}
