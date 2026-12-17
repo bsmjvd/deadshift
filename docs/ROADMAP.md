@@ -7,3 +7,4 @@
 6. Polish, performance and QA
 
 Prototype verified in Chrome with Playwright including mouse input, kills, death and restart. Graybox art is temporary.
+Combat verified with Chrome headshot, reload, switching and animated death. Blender previews and five in-game views reviewed.

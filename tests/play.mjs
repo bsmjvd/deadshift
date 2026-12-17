@@ -8,7 +8,7 @@ p.on('console',m=>{if(m.type()==='error')console.error(m.text())})
 await p.goto('http://localhost:5183')
 p.setDefaultTimeout(16000)
 await p.click('button')
-await p.waitForFunction(()=>document.pointerLockElement)
+await p.waitForFunction(()=>document.pointerLockElement&&!document.querySelector('main').innerHTML)
 await p.keyboard.down('w')
 await p.waitForFunction(()=>debugGame().player.z<5)
 await p.keyboard.up('w')
@@ -17,18 +17,27 @@ await p.mouse.move(center.x+60,center.y)
 await p.waitForFunction(()=>Math.abs(debugGame().player.yaw)>.02)
 const delta=await p.evaluate(()=>debugGame().player)
 await p.mouse.move(center.x+60+delta.yaw/.002,center.y+delta.pitch/.002)
-console.log(await p.evaluate(()=>debugGame()))
-await p.screenshot({path:'test-results/prototype.png'})
+
+await p.screenshot({path:'test-results/combat.png'})
 await p.mouse.down();await p.mouse.up()
-await p.waitForFunction(()=>debugGame().enemy.health===50)
-await p.waitForFunction(()=>debugGame().flash===0)
-await p.mouse.down();await p.mouse.up()
+await p.waitForFunction(()=>debugGame().kills===1&&debugGame().head)
+await p.keyboard.press('r')
+await p.waitForFunction(()=>debugGame().guns.ammo[0]===14)
 await p.getByText('CLEAR').waitFor()
 await p.click('button')
+await p.waitForFunction(()=>document.pointerLockElement&&!document.querySelector('main').innerHTML)
+for(let i=2;i<=5;i++){
+  await p.keyboard.press('Digit'+i)
+  await p.waitForTimeout(450);console.log(i,await p.evaluate(()=>[debugGame().guns.slot,debugGame().guns.swap,debugGame().time,document.body.innerText]));await p.waitForFunction(i=>debugGame().guns.slot===i-1&&!debugGame().guns.swap,i)
+  await p.screenshot({path:'test-results/slot'+i+'.png'})
+}
 await p.getByText('YOU DIED').waitFor()
 await p.click('button')
-await p.waitForFunction(()=>document.pointerLockElement)
+await p.waitForFunction(()=>document.pointerLockElement&&!document.querySelector('main').innerHTML)
 assert.equal(await p.evaluate(()=>debugGame().player.health),100)
 console.log('PASS')
 }finally {await browser.close()}
+
+
+
 

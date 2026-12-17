@@ -1,0 +1,91 @@
+import * as T from 'three'
+import {GLTFLoader, type GLTF} from 'three/addons/loaders/GLTFLoader.js'
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
+import {clone} from 'three/addons/utils/SkeletonUtils.js'
+import type {Enemy} from '../sim/enemy'
+import type {Game} from '../sim/game'
+
+export const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+export class Actor {
+  root:T.Object3D
+  mixer:T.AnimationMixer
+  action?:T.AnimationAction
+  head:T.Object3D
+  last=-1
+  id=-1
+  constructor(readonly source:GLTF){
+    this.root=clone(source.scene)
+    this.mixer=new T.AnimationMixer(this.root)
+    this.head=this.root.getObjectByName('Head')!
+    this.root.traverse(o=>{if(o instanceof T.SkinnedMesh)o.frustumCulled=false})
+  }
+  update(e:Enemy,time:number,d:number){
+    const r=this.root
+    r.visible=true
+    r.position.set(e.x,0,e.z)
+    r.rotation.y=e.yaw
+    r.scale.setScalar(e.scale)
+    const model=e.model+(d>18?'_LOD1':'')
+    for(const m of r.getObjectByName('Carrier')!.children) if(!('isBone' in m))m.visible=m.name===model
+    const changed=this.id!==e.id||time<this.last
+    if(changed){
+      this.mixer.stopAllAction();this.id=e.id;this.action=undefined
+    }
+    const dt=changed?0:time-this.last
+    if(d>22&&dt<.07&&this.action)return
+    if(this.action?.getClip().name!==e.clip){
+      const prev=this.action
+      const clip=this.source.animations.find(c=>c.name===e.clip)!
+      const a=this.action=this.mixer.clipAction(clip).reset()
+      if(/^(death|hit|stagger)/.test(e.clip)){
+        a.setLoop(T.LoopOnce,1);a.clampWhenFinished=true
+      }else if(changed)a.time=e.id*.317%clip.duration
+      a.timeScale=1+.06*Math.sin(e.id)
+      a.play()
+      if(prev)a.crossFadeFrom(prev,.105,false)
+    }
+    this.mixer.update(dt)
+    this.last=time
+    if(!e.dead)this.head.rotateY(Math.sin(time*2+e.id)*.09)
+  }
+}
+
+export class Viewmodel {
+  root:T.Group
+  flash:T.Sprite
+  light=new T.PointLight(0xff982b,0,4)
+  shots=0
+  until=0
+  constructor(source:GLTF){
+    this.root=source.scene
+    const canvas=document.createElement('canvas')
+    canvas.width=canvas.height=128
+    const ctx=canvas.getContext('2d')!
+    ctx.translate(64,64)
+    const glow=ctx.createRadialGradient(0,0,1,0,0,62)
+    glow.addColorStop(0,'white');glow.addColorStop(.24,'#ffcd48');glow.addColorStop(1,'#ff500000')
+    ctx.fillStyle=glow;ctx.fillRect(-64,-64,128,128)
+    for(let i=0;i<9;i++){ctx.rotate(.698);ctx.beginPath();ctx.moveTo(0,-6);ctx.lineTo(64,0);ctx.lineTo(0,6);ctx.fill()}
+    this.flash=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(canvas),blending:T.AdditiveBlending,depthWrite:false}))
+    this.flash.scale.setScalar(.28)
+    this.root.add(this.flash,this.light)
+  }
+  update(g:Game){
+    const a=g.guns,w=a.current,t=g.time,bob=g.player.moving?.009:.002,hip=1-a.aim
+    const lift=Math.sin(Math.PI*a.reload/w.reload)
+    const root=this.root
+    for(const m of root.children)m.visible=m.name===w.id
+    root.visible=!(a.aim>.88&&w.id==='sniper')
+    root.position.set((.144+bob*Math.sin(t*8))*hip,-.213*hip-(w.sight+.011)*a.aim+bob*Math.cos(t*16)*hip-lift*.05-a.swap,-.405+a.kick+lift*.08)
+    root.rotation.set(a.kick*1.55+.045*hip+lift*.42,.075*hip-lift*.32,-.05*hip+lift*.74)
+    const mag=root.getObjectByName(w.id+'_mag')!,bolt=root.getObjectByName(w.id+'_slide')!
+    mag.userData.home??=mag.position.y
+    bolt.userData.home??=bolt.position.z
+    mag.position.y=mag.userData.home-lift**4*.33
+    bolt.position.z=bolt.userData.home+Math.min(.043,a.kick)
+    if(g.shots!==this.shots){this.until=g.shots?t+.05:0;this.shots=g.shots}
+    this.flash.visible=this.light.visible=t<this.until&&!!g.shots
+    this.flash.position.set(0,.075,-w.muzzle-.038)
+    this.light.position.copy(this.flash.position);this.light.intensity=2
+  }
+}
