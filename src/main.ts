@@ -1,12 +1,12 @@
 import {AudioEngine} from './audio/synth/audio'
 import {loader} from './render/models'
 const audio=new AudioEngine()
-const [infected,weapons,supplies]=await Promise.all(['infected','weapons','supplies'].map(n=>loader.loadAsync('/assets/'+n+'.glb')))
+const [infected,weapons,supplies,...city]=await Promise.all(['infected','weapons','supplies','city','vehicles','props'].map(n=>loader.loadAsync('/assets/'+n+'.glb')))
 import './style.css'
 import {View} from './render/view'
 import {Game} from './sim/game'
 let game=new Game()
-const view=new View(infected,weapons,supplies),keys=new Set<string>()
+const view=new View(infected,weapons,supplies,city),keys=new Set<string>()
 const menu=document.querySelector('main')!,hud=document.querySelector<HTMLElement>('#hud')!
 let playing=false
 function show(title:string,action:string){

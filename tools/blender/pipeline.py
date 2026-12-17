@@ -69,7 +69,7 @@ def finish(name, animated=False):
         shown=[]
         for i,angle in enumerate([0,58,148,238] if animated else [25,115,205,295]):
             mat=(Matrix.Translation((i-1.5,0,0)) @ Matrix.Scale(scale,4)
-                @ Matrix.Rotation(-.14 if animated else -.32,4,'X')
+                @ Matrix.Rotation(.14 if animated else .32,4,'X')
                 @ Matrix.Rotation(math.radians(angle),4,'Z') @ Matrix.Translation(-mid))
             for geo in data:
                 copy=bpy.data.objects.new('Preview',geo)

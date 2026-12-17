@@ -2,6 +2,14 @@ import * as T from 'three'
 import {GLTFLoader, type GLTF} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 import {clone} from 'three/addons/utils/SkeletonUtils.js'
+import {texture} from './surface'
+const shadowMap=texture(64,64,c=>{
+  const fade=c.createRadialGradient(32,32,0,32,32,32)
+  fade.addColorStop(0,'#120d13d9');fade.addColorStop(1,'#120d1300')
+  c.fillStyle=fade;c.fillRect(0,0,64,64)
+})
+const shadow=new T.Mesh(new T.PlaneGeometry(1.62,1.2),new T.MeshBasicMaterial({map:shadowMap,transparent:true,depthWrite:false}))
+shadow.rotation.x=-Math.PI/2;shadow.position.y=.018
 import type {Enemy} from '../sim/enemy'
 import type {Game} from '../sim/game'
 
@@ -15,6 +23,7 @@ export class Actor {
   id=-1
   constructor(readonly source:GLTF){
     this.root=clone(source.scene)
+    this.root.add(shadow.clone())
     this.mixer=new T.AnimationMixer(this.root)
     this.head=this.root.getObjectByName('Head')!
     this.root.traverse(o=>{if(o instanceof T.SkinnedMesh)o.frustumCulled=false})
@@ -84,8 +93,9 @@ export class Viewmodel {
     mag.position.y=mag.userData.home-lift**4*.33
     bolt.position.z=bolt.userData.home+Math.min(.043,a.kick)
     if(g.shots!==this.shots){this.until=g.shots?t+.05:0;this.shots=g.shots}
-    this.flash.visible=this.light.visible=t<this.until&&!!g.shots
+    this.light.visible=true
+    this.flash.visible=t<this.until&&!!g.shots
     this.flash.position.set(0,.075,-w.muzzle-.038)
-    this.light.position.copy(this.flash.position);this.light.intensity=2
+    this.light.position.copy(this.flash.position);this.light.intensity=this.flash.visible?2:0
   }
 }

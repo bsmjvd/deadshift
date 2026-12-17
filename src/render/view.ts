@@ -2,39 +2,32 @@ import {Actor,loader,Viewmodel} from './models'
 import {Effects} from './fx'
 import type {GLTF} from 'three/addons/loaders/GLTFLoader.js'
 import * as T from 'three'
-import {blocks} from '../sim/world'
+import {buildCity,lightCity} from './city'
 import type {Game} from '../sim/game'
 export class View {
   scene=new T.Scene()
   camera=new T.PerspectiveCamera(68,1,.03,160)
   renderer=new T.WebGLRenderer({antialias:true})
+  sky:T.Mesh
   actors:Actor[]=[]
   items=new Map<string,T.Object3D[]>()
   fx=new Effects(this.scene)
   gun:Viewmodel
-  constructor(readonly infected:GLTF,weapons:GLTF,readonly supplies:GLTF){
+  constructor(readonly infected:GLTF,weapons:GLTF,readonly supplies:GLTF,city:GLTF[]){
     const {scene,camera,renderer}=this
     this.gun=new Viewmodel(weapons)
     camera.add(this.gun.root)
     document.body.append(renderer.domElement)
-    scene.background=new T.Color(0xffc597)
-    scene.fog=new T.FogExp2(0xffc597,.035)
-    scene.add(camera,new T.HemisphereLight(0xfff3db,0x757e87,1.6))
-    const sun=new T.DirectionalLight(0xffdfb0,2)
-    sun.position.set(4,8,-3);scene.add(sun)
-    const box=(o:T.Object3D,x:number,y:number,z:number,w:number,h:number,d:number,c:number)=>{
-      const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color:c}))
-      m.position.set(x,y,z);o.add(m)
-    }
-    box(scene,0,-.1,0,100,.2,100,0x454849)
-    for(const b of blocks) box(scene,b.x,b.h/2,b.z,b.w,b.h,b.d,0x72635a)
-    for(let z=-40;z<45;z+=6) box(scene,0,0,z,.14,.01,3,0xffc762)
+    scene.add(camera)
+    buildCity(scene,city)
+    this.sky=lightCity(scene,renderer)
     const resize=()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
     addEventListener('resize',resize);resize()
   }
   draw(g:Game,dt:number){
     const p=g.player
     this.camera.position.set(p.x,p.eye,p.z)
+    this.sky.position.copy(this.camera.position)
     this.camera.rotation.set(p.pitch,p.yaw,0,'YXZ')
     this.camera.fov=68-g.guns.aim*(g.guns.slot===4?46:18)
     this.camera.updateProjectionMatrix()

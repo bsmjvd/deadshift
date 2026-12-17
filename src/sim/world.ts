@@ -1,3 +1,4 @@
+import {placements,sizes} from './layout'
 export type Point = { x: number; z: number }
 export type Block = Point & { w: number; d: number; h: number }
 
@@ -14,6 +15,13 @@ for (const side of [-1, 1]) {
       blocks.push({ x: side * col, z, w: 15, d: 14, h: 9 + blocks.length * 7 % 13 })
     }
   }
+}
+
+export const buildings=blocks.filter(b=>b.h>5)
+for(const [name,x,z,angle] of placements){
+  if(!sizes[name])continue
+  const [width,depth,h]=sizes[name],side=Math.abs(Math.sin(angle))>.7
+  blocks.push({x,z,w:side?depth:width,d:side?width:depth,h})
 }
 
 export function move(p: Point, dx: number, dz: number, radius: number): void {
@@ -38,7 +46,7 @@ export function move(p: Point, dx: number, dz: number, radius: number): void {
 }
 
 // Return the first t >= 0 for which o + t * dir enters a rectangle.
-export function wallDistance(o: Point, dir: Point): number {
+export function wallDistance(o: Point, dir: Point, eye=1, slope=0): number {
   let closest = Infinity
   for (const b of blocks) {
     const x = b.x - o.x
@@ -59,7 +67,7 @@ export function wallDistance(o: Point, dir: Point): number {
       near = Math.max(near, z / dir.z - half)
       far = Math.min(far, z / dir.z + half)
     }
-    if (near <= far) closest = near
+    if (near <= far && eye + near*slope <= b.h) closest = near
   }
   return closest
 }

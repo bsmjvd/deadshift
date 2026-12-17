@@ -48,7 +48,7 @@ export class Game {
     const p=this.player,a=this.guns,w=a.current
     const dir={x:-Math.sin(yaw),z:-Math.cos(yaw)}
     const slope=Math.tan(pitch)
-    let t=Math.min(wallDistance(p,dir),w.range*Math.cos(pitch),slope<0?-p.eye/slope:Infinity)
+    let t=Math.min(wallDistance(p,dir,p.eye,slope),w.range*Math.cos(pitch),slope<0?-p.eye/slope:Infinity)
     let target:Enemy|undefined,head=false
     for(const e of this.enemies){
       if(e.health<=0)continue
