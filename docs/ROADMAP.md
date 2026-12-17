@@ -11,3 +11,4 @@ Combat verified with Chrome headshot, reload, switching and animated death. Blen
 Survival verified by accelerated Chrome run with unlimited precision shots (186 kills), boss volley, armor, normal combat and in-game variant review. Bulkier backs may settle slightly into the ground on death.
 City assembled and reviewed with a 1,100-route navigation sample and both Chrome scenarios passing.
 Menus, HUD, shop, upgrades, loadout, difficulty, rebinding and local saves added. Chrome verified menu start, locked slots, SMG purchase, death stats, restart and record persisting after reload.
+Polish part 1: city ambience, music, wave and boss audio; off-screen zombie culling, single attached variant and three graphics presets. Benchmarks in PERFORMANCE.md (integrated GPU only). Settings, rebinding and persistence verified in Chrome.

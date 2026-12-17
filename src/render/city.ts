@@ -124,5 +124,5 @@ export function lightCity(scene:T.Scene,renderer:T.WebGLRenderer){
     }`
   }))
   sky.renderOrder=3;scene.add(sky)
-  return sky
+  return [sky,sun] as const
 }

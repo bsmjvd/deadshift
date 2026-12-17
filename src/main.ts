@@ -24,8 +24,7 @@ title.enemies=[[.67,4.66],[-.25,.8],[2.65,2],[-2.3,-2],[1.75,-4],[.65,-1.6],[-1,
 })
 function settings(){
   audio.volume(profile.volume)
-  const scale=[.62,.85,Math.min(devicePixelRatio,1.5)][profile.quality]
-  if(view.renderer.getPixelRatio()!==scale)view.renderer.setPixelRatio(scale)
+  view.preset(profile.quality)
 }
 function run(reset:boolean){
   if(reset){game=new Game(profile.difficulty);prepare(game)}

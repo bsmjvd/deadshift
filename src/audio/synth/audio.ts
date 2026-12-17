@@ -11,7 +11,7 @@ const weapons: Record<string, [number, number, number, number]> = {
 
 function synthesize(context: AudioContext, name: string) {
   const gun = Object.hasOwn(weapons, name) ? weapons[name] : undefined
-  const buffer = context.createBuffer(1, rate, rate)
+  const buffer = context.createBuffer(1, 3 * rate, rate)
   const pcm = buffer.getChannelData(0)
   let end = 0
 
@@ -19,7 +19,7 @@ function synthesize(context: AudioContext, name: string) {
   function layer(start: number, duration: number, level: number,
                  hz = 0, sweep = 0, brightness = 1, attack = .001) {
     const offset = Math.round(start * rate)
-    const count = Math.min(Math.round(duration * rate), rate - offset)
+    const count = Math.min(Math.round(duration * rate), pcm.length - offset)
     let phase = 0, low = 0, rumble = 0
     for (let i = 0; i < count; i++) {
       const t = i / rate
@@ -108,6 +108,35 @@ function synthesize(context: AudioContext, name: string) {
     case 'empty':
       metal(0, .4)
       break
+    case 'wave':
+      // Two tolls falling a semitone announce the next wave.
+      for (const [at, hz] of [[0, 220], [.62, 207.65]]) {
+        for (const partial of [1, 2.01, 2.76, 4.07]) layer(at, 2.2, .2 / partial, hz * partial, 0, 1, .004)
+        layer(at, 1.6, .32, hz / 4, 0, 1, .02)
+      }
+      layer(0, .5, .45, 0, 0, .12)
+      break
+    case 'clear':
+      for (const [at, hz] of [[0, 220], [.14, 329.63], [.28, 440], [.42, 554.37]]) {
+        layer(at, 2.3, .18, hz, 0, 1, .03)
+        layer(at, 1.6, .05, hz * 2, 0, 1, .03)
+      }
+      break
+    case 'roar':
+      for (const partial of [1, 2.03, 4.13, 6.96, 9.05]) {
+        layer(0, 2.8, .52 / Math.sqrt(partial), 41 * partial, -15 * partial, 1, .18)
+      }
+      layer(0, 2.6, .66, 0, 0, .3, .14)
+      layer(.05, 2, .3, 0, 0, .7, .22)
+      layer(0, 1.1, .5, 31, 22, 1, .02)
+      break
+    case 'volley':
+      for (let k = 0; k < 5; k++) {
+        layer(k * .05, .24, .42, 0, 0, .42, .006)
+        layer(k * .05, .2, .2, 340 - k * 30, 520)
+      }
+      layer(0, .5, .3, 64, 40)
+      break
     default: return
   }
   for (let i = 0; i < end; i++) pcm[i] = .84 * Math.tanh(1.2 * pcm[i])
@@ -115,6 +144,64 @@ function synthesize(context: AudioContext, name: string) {
   const clip = context.createBuffer(1, end, rate)
   clip.getChannelData(0).set(pcm.subarray(0, end))
   return clip
+}
+
+// A sine read by cycle count. Math.sin is too slow across a minute of audio.
+const table = Float32Array.from({length: rate}, (_, i) => Math.sin(2 * Math.PI * i / rate))
+const sine = (cycles: number) => table[(cycles * rate | 0) % rate]
+
+// Loops of co-prime length, so the city and the score rarely line up the same way twice.
+// They are low and distant, so half the cue rate halves the start-up cost without audible loss.
+function bed(context: AudioContext, seconds: number, music: boolean) {
+  const fs = rate / 2, length = seconds * fs, fade = fs / 2, pcm = new Float32Array(length + fade)
+  let low = 0, rumble = 0
+  for (let i = 0; i < pcm.length; i++) {
+    const t = i / fs
+    if (music) {
+      pcm[i] = .022 * (1 + .4 * sine(3 * t / seconds)) * (sine(55 * t) + .4 * sine(110 * t))
+      continue
+    }
+    // Gusting wind over the hum of a dead district.
+    const gust = .6 + .25 * sine(2 * t / seconds) + .15 * sine(7 * t / seconds + .16)
+    low += (.08 + .12 * gust) * (Math.random() * 2 - 1 - low)
+    rumble += .008 * (low - rumble)
+    pcm[i] = .22 * gust * (low - rumble) + .008 * sine(50 * t) + .005 * sine(100 * t)
+  }
+  for (let i = 0; i < fade; i++) pcm[i] += (pcm[length + i] - pcm[i]) * (1 - i / fade)
+
+  // Smooth swells wrap past the end, so the seam never clicks.
+  function swell(at: number, duration: number, level: number, hz = 0, wail = 0) {
+    const offset = Math.round(at * fs), count = Math.round(duration * fs)
+    let phase = 0
+    for (let i = 0; i < count; i++) {
+      const x = i / count, gain = 16 * level * x * x * (1 - x) * (1 - x)
+      if (hz) {
+        phase += hz * (1 + .2 * sine(wail * i / fs)) / fs
+        pcm[(offset + i) % length] += gain * (sine(phase) + .25 * sine(3 * phase))
+      } else {
+        low += .16 * (Math.random() * 2 - 1 - low)
+        pcm[(offset + i) % length] += gain * low
+      }
+    }
+  }
+  if (music) {
+    // Sparse low swells in A Phrygian. Nothing here has a transient to mask combat cues.
+    for (let at = 1; at < seconds; at += 3 + Math.random() * 4) {
+      swell(at, 5 + Math.random() * 3, .016, 110 * 2 ** ([0, 1, 3, 7, 8, 12, 13][Math.random() * 7 | 0] / 12))
+    }
+  } else {
+    swell(3 + Math.random() * 8, 12, .012, 820, .25)
+    swell(17 + Math.random() * 6, 9, .006, 640, .33)
+    // Distant debris: a dull thump, then loose metal.
+    for (let k = 0; k < 6; k++) {
+      const at = Math.random() * seconds
+      swell(at, .5, .035)
+      for (let j = 0; j < 3; j++) swell(at + .08 + j * .07 * Math.random(), .06, .006, 1300 + Math.random() * 600)
+    }
+  }
+  const buffer = context.createBuffer(1, length, fs)
+  buffer.getChannelData(0).set(pcm.subarray(0, length))
+  return buffer
 }
 
 export class AudioEngine {
@@ -139,6 +226,14 @@ export class AudioEngine {
       limiter.connect(this.master).connect(context.destination)
       this.output = limiter
       this.master.gain.value = this.gain
+      // The city bed and the score run all session. Suspending the context silences them.
+      for (const [seconds, music] of [[29, false], [47, true]] as const) {
+        const loop = context.createBufferSource()
+        loop.buffer = bed(context, seconds, music)
+        loop.loop = true
+        loop.connect(limiter)
+        loop.start()
+      }
     }
     this.pause(false)
   }

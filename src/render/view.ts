@@ -1,18 +1,29 @@
-import {Actor,loader,Viewmodel} from './models'
+import {Actor,loader,Viewmodel,type Detail} from './models'
 import {Effects} from './fx'
 import type {GLTF} from 'three/addons/loaders/GLTFLoader.js'
 import * as T from 'three'
 import {buildCity,lightCity} from './city'
 import type {Game} from '../sim/game'
+// Low, Medium, High: sun shadow map size (0 = off), LOD1 distance, full-rate animation radius and distant update interval.
+const presets=[
+  {shadow:0,detail:{lod:9,near:12,rate:.1}},
+  {shadow:1024,detail:{lod:18,near:22,rate:.07}},
+  {shadow:2048,detail:{lod:28,near:34,rate:.033}},
+]
+const matrix=new T.Matrix4()
 export class View {
   scene=new T.Scene()
   camera=new T.PerspectiveCamera(68,1,.03,160)
   renderer=new T.WebGLRenderer({antialias:true})
   sky:T.Mesh
+  sun:T.DirectionalLight
   actors:Actor[]=[]
   items=new Map<string,T.Object3D[]>()
   fx=new Effects(this.scene)
   gun:Viewmodel
+  detail:Detail=presets[1].detail
+  frustum=new T.Frustum()
+  bound=new T.Sphere()
   constructor(readonly infected:GLTF,weapons:GLTF,readonly supplies:GLTF,city:GLTF[]){
     const {scene,camera,renderer}=this
     this.gun=new Viewmodel(weapons)
@@ -20,9 +31,18 @@ export class View {
     document.body.append(renderer.domElement)
     scene.add(camera)
     buildCity(scene,city)
-    this.sky=lightCity(scene,renderer)
+    const [sky,sun]=lightCity(scene,renderer)
+    this.sky=sky;this.sun=sun
     const resize=()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
     addEventListener('resize',resize);resize()
+  }
+  preset(quality:number){
+    const p=presets[quality],scale=[.62,.85,Math.min(devicePixelRatio,1.5)][quality],shadow=this.sun.shadow
+    if(this.renderer.getPixelRatio()!==scale)this.renderer.setPixelRatio(scale)
+    this.detail=p.detail
+    this.sun.castShadow=p.shadow>0
+    if(p.shadow&&shadow.mapSize.x!==p.shadow){shadow.map?.dispose();shadow.map=null;shadow.mapSize.setScalar(p.shadow)}
+    shadow.needsUpdate=true
   }
   draw(g:Game,dt:number,menu=false){
     const p=g.player
@@ -31,15 +51,16 @@ export class View {
     this.camera.rotation.set(p.pitch,p.yaw,0,'YXZ')
     this.camera.fov=68-g.guns.aim*(g.guns.slot===4?46:18)
     this.camera.updateProjectionMatrix()
-    for(let i=0;i<g.enemies.length;i++){
-      const e=g.enemies[i]
-      if(!this.actors[i]){
-        const actor=new Actor(this.infected)
-        this.actors.push(actor);this.scene.add(actor.root)
-      }
-      this.actors[i].update(e,g.time,Math.hypot(p.x-e.x,p.z-e.z))
+    this.camera.updateWorldMatrix(false,false)
+    this.frustum.setFromProjectionMatrix(matrix.multiplyMatrices(this.camera.projectionMatrix,this.camera.matrixWorldInverse))
+    // Skinned meshes skip three's culling, so cull whole actors here. Off-screen ones are detached and not animated.
+    for(let i=0;i<Math.max(g.enemies.length,this.actors.length);i++){
+      const e=g.enemies[i],actor=this.actors[i]??=new Actor(this.infected),root=actor.root
+      if(e){this.bound.center.set(e.x,e.scale*.9,e.z);this.bound.radius=e.scale*2.2}
+      const seen=!!e&&this.frustum.intersectsSphere(this.bound)
+      if(seen!==!!root.parent)seen?this.scene.add(root):root.removeFromParent()
+      if(seen)actor.update(e,g.time,Math.hypot(p.x-e.x,p.z-e.z),this.detail)
     }
-    for(let i=g.enemies.length;i<this.actors.length;i++)this.actors[i].root.visible=false
     const counts=new Map<string,number>()
     for(const pool of this.items.values())for(const m of pool)m.visible=false
     for(const item of g.items){

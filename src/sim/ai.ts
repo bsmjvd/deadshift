@@ -43,6 +43,7 @@ export class Horde {
             if(e.model==='Spitter')this.spit(g,e,0)
             else if(boss&&e.state==='barrage'){
               for(let j=-2;j<=2;j++)this.spit(g,e,j*.17)
+              g.sound('volley',-(dx*Math.cos(p.yaw)-dz*Math.sin(p.yaw))/(d||1),d)
             }else if(d<s.range+.34&&p.y<.87)g.hurt(s.damage)
           }
           e.attackAt=0;e.state='recover';e.cooldown=now+s.delay

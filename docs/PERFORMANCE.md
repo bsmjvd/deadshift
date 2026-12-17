@@ -1,0 +1,175 @@
+# Performance
+
+## Hardware measured
+
+| Part | Measured machine |
+| --- | --- |
+| Device | Lenovo 21SX008FIG laptop, 1920x1200 60 Hz panel |
+| CPU | Intel Core Ultra 7 255H, 16 cores, 16 threads |
+| GPU | Intel Graphics, integrated (PCI device 0x7DD1, driver 32.0.101.8991). WebGL reports `ANGLE (Intel, Intel(R) Graphics (0x00007DD1) Direct3D11 vs_5_0 ps_5_0, D3D11)` |
+| RAM | 16 GB DDR5-5600, 14.9 GiB visible to Windows (the GPU shares it) |
+| OS | Windows 11 Pro 10.0.26200, Balanced power plan |
+| Browser | Chrome 158.0.8127.108 (Playwright `channel:'chrome'`, headless) |
+
+This is **not** the GTX 1660 / RX 5600 baseline from the brief. The integrated GPU shares memory bandwidth and the power budget with the CPU. None of these numbers are baseline results. Nothing here shows whether the baseline target (60 FPS at 1080p) is met on baseline hardware.
+
+Power state mattered. The main tables were measured on AC power. Earlier sweeps ran on battery. Below about 26 % charge the machine slowed by about 2.3x, and below 20 % Chrome's Energy Saver capped requestAnimationFrame at 30 Hz. Those runs are summarised separately below.
+
+## Method
+
+`tests/bench.mjs` drives real Chrome through Playwright at a 1920x1080 viewport with device pixel ratio 1.
+
+1. A fresh browser context (empty HTTP cache) stores the preset (`profile.quality` 0/1/2) in localStorage, then loads the page. **Load time** runs from navigation start to the end of the first `view.draw` of the menu.
+2. The harness clicks Loadout, then Start, and waits for pointer lock.
+3. It wraps `Game.prototype.step`, `view.draw` and `renderer.render` through the dev-only `debugGame()`/`view` window hooks. **CPU ms** is JS time in the frame's sim steps plus `view.draw`, which includes three.js render submission. **Sim ms** is the sim part alone. **GPU ms** is an `EXT_disjoint_timer_query_webgl2` TIME_ELAPSED query around `renderer.render`. That extension is available on this machine. Disjoint samples and impossible values (≥ 1 s) are discarded. **Draw calls** and **triangles** come from `renderer.info.render`. **JS heap** is `performance.memory.usedJSHeapSize` at the end of the window (`--enable-precise-memory-info`). JS heap is not GPU memory.
+4. Scenario. The player stands at the spawn point (0, 6) with pitch 0. The camera turns one full circle per 10 s window, so every direction is sampled. N zombies spawn at the 13 Director entry points in a Walker/Runner/Tank/Spitter mix of 4:2:1:1 with no boss. All are alerted, and Director spawning is paused. A zombie that gets within 3 m is moved back to an entry point, so all N keep chasing. Health is topped up every frame. Each N gets a 2 s warm-up, then a 10 s measurement window.
+5. **Avg FPS** is frames divided by window time. **1% low** is 1000 divided by the mean of the slowest 1 % of frame intervals. Percentiles are frame intervals between rAF callbacks.
+
+Two modes:
+
+* **Capped**: the default. Normal vsync'd rAF, which is what a player sees. On this display FPS cannot exceed 60. The integrated GPU also clocks down when lightly loaded, so capped GPU ms can *rise* when work falls (DVFS). Use capped GPU ms only as a rough guide.
+* **Uncapped** (`uncapped=1`): rAF is replaced with a MessageChannel loop. A WebGL fence keeps at most two frames queued, like a swap chain. FPS then shows throughput, max(CPU, GPU), and the GPU runs at full clock.
+
+Both builds come from git snapshots, so another agent's concurrent edits are excluded. "Before" is HEAD `a3de288`. "After" is the same tree plus `src/render/{models,view,city}.ts` and `src/main.ts` from this change. Both are built with `NODE_ENV=development vite build --mode development`. That output is minified, but the dev-only debug hooks stay in. Both are served by `vite preview`. For each preset, the runs were interleaved in this order: before capped, after capped, after uncapped, before uncapped. To reproduce:
+
+```
+git archive HEAD -o .cache/bench/head.zip   # extract to .cache/bench/before
+$env:NODE_ENV='development'; node node_modules/vite/bin/vite.js build .cache/bench/before --mode development --outDir .cache/bench/before/dist
+node node_modules/vite/bin/vite.js preview .cache/bench/before --outDir .cache/bench/before/dist --port 5191
+node tests/bench.mjs http://localhost:5191 [presets=0,1,2] [counts=20,30,50,75,100,150,200] [seconds=10] [uncapped=1] [loads=5] [out=name]
+```
+
+With no URL, the harness targets the dev server on port 5183. `out=name` writes `test-results/bench-name.json`.
+
+## Results (AC power, before → after)
+
+Render buffers are 1190x669 (Low), 1632x918 (Medium) and 1920x1080 (High).
+
+### Uncapped throughput
+
+| Preset | Zombies | Avg FPS | 1% low | p50 ms | p95 ms | p99 ms | CPU ms | Sim ms | GPU ms | Draw calls | Triangles (k) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Low | 20 | 296 → 386 | 124 → 135 | 3.0 → 2.2 | 6.1 → 5.4 | 7.1 → 6.5 | 0.79 → 0.35 | 0.02 → 0.02 | 2.59 → 2.02 | 88 → 60 | 724 → 680 |
+| Low | 30 | 259 → 357 | 110 → 122 | 3.5 → 2.4 | 6.6 → 5.6 | 8.0 → 7.1 | 1.27 → 0.51 | 0.02 → 0.02 | 3.10 → 2.21 | 111 → 69 | 750 → 687 |
+| Low | 50 | 200 → 323 | 98 → 121 | 4.8 → 2.7 | 7.7 → 5.8 | 9.2 → 7.3 | 2.36 → 0.60 | 0.05 → 0.03 | 4.03 → 2.51 | 156 → 86 | 805 → 697 |
+| Low | 75 | 197 → 320 | 100 → 122 | 4.9 → 2.8 | 7.3 → 5.9 | 8.9 → 7.2 | 2.77 → 0.73 | 0.05 → 0.03 | 4.12 → 2.55 | 214 → 108 | 873 → 715 |
+| Low | 100 | 162 → 290 | 74 → 106 | 5.8 → 3.1 | 9.7 → 6.3 | 12.1 → 8.1 | 4.01 → 0.97 | 0.09 → 0.05 | 4.89 → 2.76 | 270 → 128 | 942 → 732 |
+| Low | 150 | 116 → 250 | 65 → 95 | 8.3 → 3.7 | 12.3 → 7.0 | 14.4 → 8.5 | 6.85 → 1.46 | 0.24 → 0.08 | 6.72 → 3.19 | 385 → 171 | 1083 → 765 |
+| Low | 200 | 108 → 227 | 58 → 102 | 9.1 → 4.2 | 12.4 → 7.3 | 15.5 → 8.7 | 8.20 → 1.91 | 0.27 → 0.11 | 7.10 → 3.50 | 502 → 216 | 1234 → 798 |
+| Medium | 20 | 187 → 235 | 89 → 100 | 5.2 → 3.9 | 8.0 → 7.0 | 9.8 → 8.1 | 1.54 → 0.51 | 0.05 → 0.04 | 4.33 → 3.31 | 88 → 59 | 725 → 683 |
+| Medium | 30 | 199 → 233 | 88 → 110 | 4.7 → 4.0 | 7.5 → 6.7 | 9.7 → 7.9 | 2.23 → 0.57 | 0.05 → 0.03 | 4.02 → 3.40 | 111 → 69 | 750 → 695 |
+| Medium | 50 | 179 → 226 | 92 → 108 | 5.4 → 4.1 | 7.8 → 6.9 | 9.8 → 7.9 | 3.03 → 0.70 | 0.08 → 0.04 | 4.54 → 3.52 | 156 → 85 | 803 → 705 |
+| Medium | 75 | 159 → 211 | 90 → 105 | 6.0 → 4.5 | 9.1 → 7.3 | 10.6 → 8.3 | 3.75 → 0.95 | 0.09 → 0.07 | 5.14 → 3.80 | 214 → 108 | 872 → 728 |
+| Medium | 100 | 121 → 182 | 65 → 83 | 7.8 → 5.2 | 12.5 → 9.0 | 14.3 → 11.2 | 5.54 → 1.43 | 0.16 → 0.10 | 6.54 → 4.29 | 271 → 129 | 941 → 755 |
+| Medium | 150 | 100 → 171 | 35 → 80 | 9.2 → 5.5 | 15.9 → 9.8 | 25.3 → 11.4 | 7.98 → 1.95 | 0.27 → 0.15 | 7.33 → 4.58 | 386 → 173 | 1086 → 796 |
+| Medium | 200 | 95 → 151 | 47 → 72 | 10.0 → 6.3 | 16.2 → 10.6 | 20.3 → 12.2 | 9.27 → 2.69 | 0.34 → 0.21 | 8.05 → 5.15 | 499 → 214 | 1236 → 834 |
+| High | 20 | 205 → 206 | 116 → 92 | 4.7 → 4.5 | 6.7 → 7.0 | 7.4 → 8.4 | 0.76 → 0.47 | 0.03 → 0.04 | 4.26 → 4.11 | 88 → 60 | 725 → 691 |
+| High | 30 | 197 → 195 | 118 → 98 | 4.9 → 4.8 | 6.8 → 7.8 | 7.6 → 9.3 | 1.01 → 0.70 | 0.03 → 0.04 | 4.48 → n/a¹ | 111 → 68 | 751 → 703 |
+| High | 50 | 181 → 196 | 102 → 105 | 5.4 → 4.9 | 7.2 → 7.3 | 8.4 → 8.4 | 2.04 → 0.82 | 0.06 → 0.05 | 4.90 → 4.41 | 156 → 85 | 803 → 721 |
+| High | 75 | 149 → 195 | 73 → 102 | 6.5 → 4.9 | 9.4 → 7.1 | 11.7 → 8.1 | 3.88 → 0.86 | 0.11 → 0.05 | 5.65 → 4.44 | 213 → 109 | 870 → 757 |
+| High | 100 | 143 → 182 | 85 → 89 | 6.8 → 5.3 | 9.2 → 8.0 | 10.5 → 9.6 | 4.16 → 1.22 | 0.13 → 0.08 | 6.06 → 4.71 | 272 → 131 | 945 → 791 |
+| High | 150 | 120 → 167 | 78 → 84 | 8.1 → 5.8 | 10.5 → 8.4 | 11.6 → 10.2 | 5.16 → 1.75 | 0.19 → 0.13 | 7.22 → 5.12 | 386 → 175 | 1088 → 850 |
+| High | 200 | 100 → 152 | 59 → 77 | 9.8 → 6.5 | 12.6 → 9.2 | 15.4 → 11.2 | 7.20 → 2.53 | 0.26 → 0.18 | 8.58 → 5.61 | 501 → 217 | 1233 → 897 |
+
+¹ One corrupt timer-query value made the mean meaningless. The harness now discards values of 1 s or more. A 3 s re-check of the after build at High/30 gave 217 FPS and 3.95 ms GPU.
+
+At 200 zombies, throughput rises 1.5–2.1x and CPU time falls 2.8–4.3x. At 20–30 zombies on High, the frame is bound by the GPU cost of the city and fill rate, so FPS does not change. High now also uses the full-detail zombie mesh out to 28 m instead of 18 m.
+
+### Vsync-capped (what a player sees)
+
+| Preset | Zombies | Avg FPS | 1% low | p50 ms | p95 ms | p99 ms | CPU ms | GPU ms | Draw calls | Triangles (k) | JS heap MB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Low | 20 | 60 → 60 | 59 → 59 | 16.7 → 16.7 | 16.8 → 16.8 | 16.8 → 16.9 | 1.77 → 1.23 | 4.62 → 4.04 | 88 → 60 | 725 → 680 | 23 → 20 |
+| Low | 30 | 60 → 60 | 59 → 59 | 16.7 → 16.7 | 16.8 → 16.8 | 16.8 → 17.0 | 2.12 → 1.34 | 4.86 → 4.07 | 111 → 70 | 751 → 688 | 22 → 21 |
+| Low | 50 | 60 → 60 | 59 → 59 | 16.7 → 16.7 | 16.8 → 16.8 | 16.9 → 16.9 | 3.22 → 1.56 | 5.68 → 3.97 | 157 → 87 | 803 → 698 | 24 → 27 |
+| Low | 75 | 60 → 60 | 59 → 59 | 16.7 → 16.7 | 16.8 → 16.8 | 16.8 → 16.8 | 4.09 → 2.01 | 6.78 → 4.65 | 214 → 112 | 873 → 718 | 32 → 27 |
+| Low | 100 | 60 → 60 | 59 → 59 | 16.7 → 16.7 | 16.8 → 16.8 | 16.9 → 16.9 | 5.17 → 2.68 | 7.58 → 6.10 | 272 → 135 | 946 → 738 | 39 → 41 |
+| Low | 150 | 60 → 60 | 59 → 59 | 16.7 → 16.7 | 16.8 → 16.8 | 16.9 → 16.8 | 8.36 → 2.60 | 9.15 → 5.49 | 387 → 183 | 1093 → 776 | 49 → 62 |
+| Low | 200 | 60 → 60 | 59 → 59 | 16.7 → 16.7 | 16.8 → 16.8 | 16.8 → 16.9 | 9.74 → 3.27 | 9.90 → 5.80 | 502 → 228 | 1234 → 808 | 52 → 67 |
+| Medium | 20 | 60 → 60 | 59 → 59 | 16.7 → 16.7 | 16.8 → 16.8 | 16.8 → 16.8 | 1.77 → 1.16 | 6.19 → 5.69 | 88 → 60 | 726 → 684 | 21 → 19 |
+| Medium | 30 | 60 → 60 | 59 → 59 | 16.7 → 16.7 | 16.8 → 16.8 | 16.9 → 16.9 | 2.09 → 1.22 | 6.47 → 5.80 | 111 → 70 | 751 → 695 | 21 → 22 |
+| Medium | 50 | 60 → 60 | 59 → 59 | 16.7 → 16.7 | 16.8 → 16.8 | 17.0 → 16.8 | 3.49 → 1.50 | 7.73 → 5.89 | 156 → 87 | 803 → 707 | 26 → 29 |
+| Medium | 75 | 60 → 60 | 59 → 59 | 16.7 → 16.7 | 16.8 → 16.8 | 16.9 → 16.8 | 4.29 → 1.91 | 8.46 → 6.32 | 214 → 112 | 873 → 732 | 38 → 36 |
+| Medium | 100 | 60 → 60 | 59 → 59 | 16.7 → 16.7 | 16.9 → 16.8 | 17.0 → 16.8 | 5.46 → 2.44 | 9.06 → 6.72 | 272 → 136 | 946 → 763 | 32 → 39 |
+| Medium | 150 | 60 → 60 | 59 → 59 | 16.7 → 16.7 | 16.8 → 16.8 | 16.9 → 16.9 | 8.47 → 3.03 | 9.16 → 7.43 | 387 → 183 | 1092 → 808 | 53 → 46 |
+| Medium | 200 | 60 → 60 | 59 → 59 | 16.7 → 16.7 | 16.8 → 16.8 | 16.8 → 17.0 | 10.18 → 3.71 | 10.19 → 7.70 | 501 → 225 | 1235 → 843 | 55 → 59 |
+| High | 20 | 54 → 57 | 6 → 53 | 16.7 → 17.6 | 17.3 → 18.2 | 18.2 → 18.5 | 1.66 → 1.31 | 6.54 → 9.18 | 88 → 60 | 725 → 691 | 24 → 20 |
+| High | 30 | 56 → 57 | 29 → 53 | 17.5 → 17.7 | 18.2 → 18.4 | 18.5 → 18.8 | 1.81 → 1.46 | 7.34 → 8.54 | 111 → 69 | 751 → 705 | 22 → 24 |
+| High | 50 | 57 → 57 | 54 → 52 | 17.5 → 17.7 | 18.2 → 18.4 | 18.6 → 18.9 | 2.46 → 1.63 | 8.40 → 9.37 | 156 → 86 | 803 → 722 | 34 → 23 |
+| High | 75 | 57 → 57 | 53 → 53 | 17.4 → 17.6 | 18.2 → 18.4 | 18.7 → 18.6 | 3.23 → 2.00 | 9.04 → 10.20 | 214 → 110 | 873 → 760 | 27 → 29 |
+| High | 100 | 57 → 57 | 52 → 53 | 17.4 → 17.4 | 18.1 → 18.2 | 18.5 → 18.7 | 4.17 → 2.28 | 9.34 → 7.85 | 272 → 136 | 947 → 798 | 42 → 31 |
+| High | 150 | 57 → 57 | 54 → 54 | 17.6 → 17.5 | 18.2 → 18.2 | 18.4 → 18.5 | 5.92 → 2.76 | 8.69 → 8.64 | 387 → 183 | 1092 → 857 | 40 → 49 |
+| High | 200 | 56 → 57 | 53 → 54 | 17.8 → 17.5 | 18.4 → 18.2 | 18.7 → 18.4 | 8.26 → 3.06 | 9.30 → 8.99 | 501 → 224 | 1234 → 906 | 64 → 52 |
+
+Low and Medium hold 60 FPS up to 200 zombies in both builds. The change reduces CPU time by 1.8–3.2x at 100–200 zombies and halves draw calls. On High, frames were delivered at about 57 Hz (p50 about 17.5 ms) for **both** builds during these runs. That rate was not set by the code. In the earlier battery run, both builds delivered 60 Hz on High. The cause was not isolated. Throughput was not the limit: the uncapped High rows show at least 150 FPS. Capped GPU ms on High is unreliable because of DVFS. For example, it rose from 6.5 to 9.2 ms at 20 zombies while uncapped GPU ms fell.
+
+### Load time
+
+Times run from navigation start to the first rendered menu frame, served from localhost. Each sample uses a cold HTTP cache in a new context, with Medium selected. The first sample comes after browser start.
+
+| Build | AC power: first, then four repeats (ms) | Battery, about 44 %: first, then repeats (ms) |
+| --- | --- | --- |
+| Before | 1023, 684, 617, 620, 671 | 833, 528, 504, 534, 517 |
+| After | 927, 527, 538, 520, 556 | 924, 519, 515, 511, 520 |
+
+Load is about 0.5–0.7 s warm and about 1 s on the first launch. The AC run shows the after build about 100 ms faster, and the battery run shows no difference. Medium now renders a 1024² first shadow map instead of a 2048² one, which may account for part of the gap. Loading was not otherwise optimised.
+
+### On battery
+
+* **Unthrottled, about 44–36 %, capped, runs back to back.** Before the change, Low showed frame drops at 150–200 zombies: Low/200 ran at 51.9 FPS with a 1% low of 5 and p95 23.7 ms. High/100 had a 1% low of 36. After the change, those rows were 60 FPS with 1% lows of 58. One dip remained at High/200 (1% low 30 in both builds). CPU ms fell 2.2–2.7x at 100–200 zombies. That "after" build used a cull radius of 2.0 x scale instead of the final 2.2.
+* **Throttled, 26 → 16 %, interleaved.** This is a rough proxy for weaker hardware. Uncapped Low/200 went from 41 to 75 FPS and Medium/200 from 40 to 54. On capped Low, the before build fell below 60 FPS from 100 zombies (53 FPS, p95 33.4 ms). The after build held 60 FPS up to 150 zombies (1% low 58) and 59 FPS at 200. High results in this state were noisy because GPU clocks moved and Energy Saver capped rAF at 30 Hz. CPU ms and draw calls still fell in every row.
+
+## Bottlenecks found
+
+Measured on the "before" build with 100 zombies at High.
+
+1. **Zombies are processed even when off-screen.** Skinned meshes had `frustumCulled = false`, because their bind-pose bounds miss animated poses. As a result, every zombie was animated, skinned and drawn every frame, including those behind the camera. Each `Actor` clone also kept all ten model variants attached: five types × LOD0/LOD1, which is 20 `SkinnedMesh` objects, with nine of the ten variants hidden. Hidden meshes still cost a world-matrix update and an inverse bind matrix per frame. In a 5 s CPU profile, 43 % of samples were busy. Within that, `Object3D.updateMatrixWorld` took 8.5 % of all samples, `multiplyMatrices` 5.0 %, `projectObject` 3.2 %, bone texture `texSubImage2D` 2.1 %, `Skeleton.update` 1.8 %, and `SkinnedMesh.updateMatrixWorld` plus `invert` 1.5 %. That is about 40 % of busy main-thread time. The animation mixer took about 2 %, and simulation and AI took under 1.5 %. Draw calls were about 28 plus 2.4–3 per zombie: body, eyes and blob shadow, with the blob shadow culled off-screen.
+2. **Skinning vertex cost.** Toggling scene parts in uncapped mode at High gave these results:
+
+   | Variant | CPU ms | GPU ms | Draw calls |
+   | --- | ---: | ---: | ---: |
+   | All on | 6.80 | 7.85 | 272 |
+   | Zombie meshes hidden | 5.00 | 4.51 | 43 |
+   | City instances hidden | 4.90 | 4.88 | 249 |
+   | Sun shadow off | 6.52 | 7.08 | 273 |
+   | Sun shadow off, pixel ratio 0.5 | 4.40 | 4.37 | 273 |
+
+   At pixel ratio 0.1, fragment cost is negligible. GPU time was 3.24 ms with everything, 0.94 ms without zombies and 0.15 ms without the city as well. So 100 always-drawn zombies cost about 2.3 ms of vertex and per-draw GPU work. The 660k-triangle instanced city cost only about 0.8 ms.
+3. **Fill rate.** At 1080p with shadows off, about 2.7 ms of GPU time scales with pixel count. Sampling the static sun shadow cost about 0.8 ms at 1080p in one measurement. The shadow map is rendered once (`autoUpdate = false`), so it costs nothing per frame. With few zombies, this base cost is what remains on High.
+4. **Not bottlenecks.** The simulation, including AI and navigation, took 0.1–0.6 ms per capped frame for 20–200 zombies. AI already staggers think ticks by distance (55, 150 and 380 ms, plus an id offset), and flood-field pathing is shared.
+
+## Optimization decisions
+
+Implemented in src/render and the `settings()` function in src/main.ts:
+
+* **Actor frustum culling.** `View.draw` builds the camera frustum once per frame. Each actor is tested with a sphere at 0.9 x scale height, radius 2.2 x scale, which covers attacks and corpses. Off-screen actors are detached from the scene. That skips matrix updates, skeleton updates, bone texture uploads, draw calls and mixer updates for them. When an actor becomes visible again, its mixer advances by the elapsed time, so loops continue and death clips land clamped. Pooled actors with no enemy are detached too.
+* **One attached variant per actor.** The unused variant meshes are kept in a map and swapped in only when the type or LOD changes. Per-actor scene graph size drops from about 53 nodes to about 26.
+* **Presets.** `View.preset(quality)` replaces the old pixel-ratio-only setting:
+
+  | | Low | Medium | High |
+  | --- | --- | --- | --- |
+  | Render scale | 0.62 | 0.85 | min(devicePixelRatio, 1.5) |
+  | Sun shadow | off (no shadow sampling in shaders) | 1024² PCF | 2048² PCF |
+  | Zombie LOD1 beyond | 9 m | 18 m | 28 m |
+  | Full-rate animation within | 12 m | 22 m | 34 m |
+  | Animation interval beyond that | 0.1 s | 0.07 s | 0.033 s |
+
+  Medium keeps the previous LOD and animation thresholds. Switching presets in Settings at runtime disposes and recreates the shadow map and re-renders it once. Shader variants for shadow on and off are compiled the first time each is used. At 100 zombies after the change, uncapped results were Low 290 FPS (2.8 ms GPU), Medium 182 FPS (4.3 ms) and High 182 FPS (4.7 ms). At these frame times much of each frame is fixed overhead, which hides Medium's lower GPU cost. An earlier on-battery check at 100 zombies separated the presets more clearly: Low 329, Medium 213 and High 160 FPS.
+
+Considered and not done:
+
+* **Spatial chunks for the instanced city**, to frustum-cull buildings. City vertex work is only about 0.8 ms (see above), and chunking would multiply draw calls.
+* **A shorter draw distance or far plane.** The city is a few large instanced meshes, so a nearer far plane only clips triangles that are still vertex-shaded. Exponential fog already hides geometry beyond about 80 m.
+* **AI and navigation scheduling changes.** Measured at about 0.5 ms per capped frame at 200 zombies, about 3 % of the frame budget. Changing them would risk navigation regressions for no visible gain, so `src/sim/ai.ts` is unchanged.
+* **Dynamic zombie shadows.** The blob decal stays. A real shadow pass per frame would add a depth render of every skinned zombie.
+* **GPU skinning instancing (baked animation textures) and merging the eye primitive.** These would reduce draws from 2 to 1 per zombie at most. They need asset pipeline and shader changes, which is out of scope for this pass.
+* **Instancing the particle pool.** Effects are already a fixed 120-mesh pool. The benchmark does not fire weapons, so any gain would be unmeasured.
+
+## Known limits and unmeasured items
+
+* All numbers come from one integrated-GPU laptop. No discrete GPU, other browsers (Firefox, Safari), 1440p/4K or high-DPR displays were measured. No claim is made that 100 zombies hold 60 FPS on baseline hardware.
+* Headless Chrome renders offscreen. Display compositing and presentation costs are not included. Capped results are limited to this 60 Hz panel, and capped High ran at about 57 Hz in the AC run for reasons that were not isolated.
+* Capped GPU ms depends on GPU clock (DVFS). Uncapped mode is a synthetic throughput test.
+* The benchmark does not fire weapons, spawn the boss, or include the HUD in CPU ms (it does in FPS). Particle, hit-test, audio-voice and acid-projectile costs in heavy combat are not measured. Normal waves never exceed 31 zombies in total (wave 9), so 50–200 is a stress range.
+* `performance.memory` reports the JS heap only, and it is Chrome-only. GPU memory was not measured. Heap varies by ±10 MB between runs because of GC timing. No leak trend appeared across the sweeps.
+* Some 1% low outliers remain in individual runs, for example before-build High/20 capped (6) and Medium/150 in the throttled run. Their cause was not isolated. Candidates are GC and power-state changes.

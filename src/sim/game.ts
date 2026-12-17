@@ -38,6 +38,7 @@ export class Game {
   shots=0
   kills=0
   nextStep=0
+  announced=0
   firing=false
   aiming=false
   get won(){return this.director.won}
@@ -104,6 +105,14 @@ export class Game {
     }
     this.horde.step(this,dt)
     collect(this,dt)
-    this.cash+=this.director.update(dt,p,this.enemies)
+    const d=this.director,{completed}=d,count=this.enemies.length
+    this.cash+=d.update(dt,p,this.enemies)
+    if(d.completed>completed)this.sound('clear')
+    if(d.wave>this.announced){this.announced=d.wave;this.sound('wave')}
+    const boss=this.enemies[count]
+    if(boss?.model==='Boss'){
+      const dx=p.x-boss.x,dz=p.z-boss.z
+      this.sound('roar',-(dx*Math.cos(p.yaw)-dz*Math.sin(p.yaw))/(Math.hypot(dx,dz)||1))
+    }
   }
 }

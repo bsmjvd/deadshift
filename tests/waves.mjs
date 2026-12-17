@@ -32,7 +32,8 @@ try{
  console.log(result)
  assert.equal(result[0],10);assert.equal(result[1].Boss,1);assert.ok(result[2]>0)
  assert.equal(result[3],40);assert.equal(result[4],5)
- await page.click('button')
+ await page.click('[data-id=loadout]')
+ await page.click('[data-id=start]')
  await page.waitForFunction(()=>document.pointerLockElement)
  await page.evaluate(()=>{
    const g=debugGame()

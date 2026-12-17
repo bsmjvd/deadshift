@@ -14,8 +14,12 @@ import type {Enemy} from '../sim/enemy'
 import type {Game} from '../sim/game'
 
 export const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+export type Detail={lod:number,near:number,rate:number}
 export class Actor {
   root:T.Object3D
+  carrier:T.Object3D
+  meshes=new Map<string,T.Object3D>()
+  model=''
   mixer:T.AnimationMixer
   action?:T.AnimationAction
   head:T.Object3D
@@ -27,21 +31,26 @@ export class Actor {
     this.mixer=new T.AnimationMixer(this.root)
     this.head=this.root.getObjectByName('Head')!
     this.root.traverse(o=>{if(o instanceof T.SkinnedMesh)o.frustumCulled=false})
+    // Only the active variant stays attached, so the other nine skip matrix and skeleton updates.
+    this.carrier=this.root.getObjectByName('Carrier')!
+    for(const m of [...this.carrier.children])if(!('isBone' in m)){this.meshes.set(m.name,m);m.removeFromParent()}
   }
-  update(e:Enemy,time:number,d:number){
+  update(e:Enemy,time:number,d:number,detail:Detail){
     const r=this.root
-    r.visible=true
     r.position.set(e.x,0,e.z)
     r.rotation.y=e.yaw
     r.scale.setScalar(e.scale)
-    const model=e.model+(d>18?'_LOD1':'')
-    for(const m of r.getObjectByName('Carrier')!.children) if(!('isBone' in m))m.visible=m.name===model
+    const model=e.model+(d>detail.lod?'_LOD1':'')
+    if(model!==this.model){
+      this.meshes.get(this.model)?.removeFromParent()
+      this.carrier.add(this.meshes.get(model)!);this.model=model
+    }
     const changed=this.id!==e.id||time<this.last
     if(changed){
       this.mixer.stopAllAction();this.id=e.id;this.action=undefined
     }
     const dt=changed?0:time-this.last
-    if(d>22&&dt<.07&&this.action)return
+    if(d>detail.near&&dt<detail.rate&&this.action)return
     if(this.action?.getClip().name!==e.clip){
       const prev=this.action
       const clip=this.source.animations.find(c=>c.name===e.clip)!
