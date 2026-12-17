@@ -1,12 +1,12 @@
 import {AudioEngine} from './audio/synth/audio'
 import {loader} from './render/models'
 const audio=new AudioEngine()
-const [infected,weapons]=await Promise.all(['infected','weapons'].map(n=>loader.loadAsync('/assets/'+n+'.glb')))
+const [infected,weapons,supplies]=await Promise.all(['infected','weapons','supplies'].map(n=>loader.loadAsync('/assets/'+n+'.glb')))
 import './style.css'
 import {View} from './render/view'
 import {Game} from './sim/game'
 let game=new Game()
-const view=new View(infected,weapons),keys=new Set<string>()
+const view=new View(infected,weapons,supplies),keys=new Set<string>()
 const menu=document.querySelector('main')!,hud=document.querySelector<HTMLElement>('#hud')!
 let playing=false
 function show(title:string,action:string){
@@ -44,7 +44,7 @@ function frame(time:number){
   while(acc>=1/60){if(playing)game.step(keys,1/60);acc-=1/60}
   if(playing){
     const a=game.guns
-    hud.textContent='HP '+game.player.health+'  /  '+a.current.name+'   '+a.ammo[a.slot]+' | '+a.reserve[a.slot]+(a.reload?' RELOADING':'')
+    hud.textContent='WAVE '+game.director.wave+' · '+game.remaining+' left / '+game.kills+' kills / $'+game.cash+' / Armor '+game.player.armor+' / HP '+game.player.health+'  /  '+a.current.name+'   '+a.ammo[a.slot]+' | '+a.reserve[a.slot]+(a.reload?' RELOADING':'')
     hud.style.color=game.hit?'orange':'ivory'
     hud.style.boxShadow='0 0 0 15vw rgba(180,0,0,'+game.damage+')'
     hud.classList.toggle('scope',a.slot===4&&a.aim>.88)

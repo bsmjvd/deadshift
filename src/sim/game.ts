@@ -1,13 +1,33 @@
 import {Player} from './player'
-import {move,wallDistance} from './world'
+import {Horde} from './ai'
+import {Director} from './waves'
+import {collect,drop,type Item} from './items'
+import {wallDistance} from './world'
 import {Arsenal} from './weapons'
-import {Enemy} from './enemy'
+import {Enemy,type Kind} from './enemy'
 
 export type Impact={x:number,y:number,z:number,blood:boolean}
 export class Game {
   player=new Player()
   guns=new Arsenal()
-  enemies=[new Enemy(0,-4,1)]
+  director:Director
+  horde=new Horde()
+  cash=0
+  message=''
+  messageUntil=0
+  items:Item[]=[drop('Armor',-2,1),drop('Ammo',3,-8),drop('Medkit',10,1)]
+  enemies:Enemy[]
+  byType:Record<Kind,number>={Walker:0,Runner:0,Tank:0,Spitter:0,Boss:0}
+  used=new Set<string>()
+  constructor(difficulty=1){
+    this.director=new Director(difficulty)
+    this.enemies=[new Enemy(0,-4,1,'Walker',this.director.mode.hp)]
+  }
+  hurt(amount:number){
+    this.player.hurt(Math.round(amount*this.director.mode.damage*this.director.current.damage))
+    this.damage=.49;this.sound('hurt')
+  }
+  get remaining(){return this.director.pending+this.enemies.filter(e=>e.health>0).length}
   impacts:Impact[]=[]
   sound=(name:string,pan=0,distance=0)=>{}
   time=0
@@ -19,7 +39,7 @@ export class Game {
   nextStep=0
   firing=false
   aiming=false
-  get won(){return this.enemies.length===0}
+  get won(){return this.director.won}
   select(slot:number){
     if(slot!==this.guns.slot){this.guns.select(slot);this.sound('switch')}
   }
@@ -44,7 +64,9 @@ export class Game {
       target.hit=.2
       this.hit=.16;this.head=head
       if(target.health<=0){
-        this.kills++
+        this.kills++;this.cash+=target.spec.bounty
+        this.byType[target.model]++
+        if(this.kills%3===0)this.items.push(drop(this.kills%9===0?'Medkit':this.kills%6===0?'Armor':'Ammo',target.x,target.z))
         this.sound('death',0,t)
       }
     }
@@ -56,7 +78,7 @@ export class Game {
     if(!a.ammo[a.slot]){
       a.cooldown=.28;this.sound('empty');this.reload();return
     }
-    a.ammo[a.slot]--;this.shots++
+    a.ammo[a.slot]--;this.shots++;this.horde.noise=this.time;this.used.add(w.name)
     a.cooldown=60/w.rpm
     const spread=w.spread*(1-a.aim*(w.pellets>1?.28:.92))*(p.moving?1.5:1)
     for(let i=0;i<w.pellets;i++){
@@ -79,18 +101,8 @@ export class Game {
     if(p.moving&&!p.y&&this.time>this.nextStep){
       this.sound('foot');this.nextStep=this.time+(p.sprinting?.28:.41)
     }
-    for(const e of this.enemies){
-      if(e.health<=0){
-        e.dead+=dt;e.clip='death1'
-        if(e.dead>1.65)this.enemies=[]
-        continue
-      }
-      const dx=p.x-e.x,dz=p.z-e.z,d=Math.hypot(dx,dz)
-      e.yaw=Math.atan2(dx,dz)
-      e.cooldown-=dt;e.hit-=dt
-      if(e.hit>0)e.clip='hit_front'
-      else if(d>1.25){move(e,dx/d*dt*1.6,dz/d*dt*1.6,.35);e.clip='walk'}
-      else if(e.cooldown<=0){p.hurt(25);e.cooldown=1;this.sound('hurt');this.damage=.4;e.clip='attack1'}
-    }
+    this.horde.step(this,dt)
+    collect(this,dt)
+    this.cash+=this.director.update(dt,p,this.enemies)
   }
 }

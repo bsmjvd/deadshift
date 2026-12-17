@@ -1,0 +1,71 @@
+import {Navigation} from './navigation'
+import {wallDistance} from './world'
+import type {Game} from './game'
+import type {Enemy} from './enemy'
+
+export class Horde {
+  nav=new Navigation()
+  noise=-1
+  spit(g:Game,e:Enemy,offset:number){
+    const a=e.yaw+offset
+    g.items.push({type:'Acid',x:e.x,z:e.z,y:1.35,dx:Math.sin(a)*8,dz:Math.cos(a)*8,life:3,amount:e.model==='Boss'?23:e.spec.damage})
+  }
+  step(g:Game,dt:number){
+    const p=g.player,dir=g.director
+    this.nav.update(p,g.enemies,g.time)
+    for(let i=g.enemies.length-1;i>=0;i--){
+      const e=g.enemies[i],s=e.spec,boss=e.model==='Boss'
+      if(e.health<=0){
+        e.dead+=dt;e.clip=e.id%2?'death1':'death2'
+        if(e.dead>1.65)g.enemies.splice(i,1)
+        continue
+      }
+      const dx=p.x-e.x,dz=p.z-e.z,d=Math.hypot(dx,dz),now=g.time
+      e.age+=dt;e.hit-=dt
+      if(!e.attackAt&&now>=e.nextThink){
+        e.nextThink=now+(d<6?.055:d<16?.15:.38)+.025*(e.id%3)
+        e.visible=wallDistance(e,{x:dx,z:dz})>=1
+        if((e.visible&&d<s.vision)||e.age>5||e.health<e.max)e.alert=true
+        if(e.alert)e.state='chase'
+        else if(now-this.noise<.5&&d<s.hearing)e.state='investigate'
+        if(now>e.voice&&d<20&&e.alert){
+          g.sound('growl',-(dx*Math.cos(p.yaw)-dz*Math.sin(p.yaw))/(d||1),d)
+          e.voice=now+4+e.id%5
+        }
+      }
+      e.yaw=Math.atan2(dx,dz)
+      if(e.hit>0&&!boss){
+        e.state='stagger';e.clip=e.hit>.23?'stagger':'hit_front';e.attackAt=0;continue
+      }
+      if(e.attackAt){
+        if(now>=e.attackAt){
+          if(wallDistance(e,{x:dx,z:dz})>=1){
+            if(e.model==='Spitter')this.spit(g,e,0)
+            else if(boss&&e.state==='barrage'){
+              for(let j=-2;j<=2;j++)this.spit(g,e,j*.17)
+            }else if(d<s.range+.34&&p.y<.87)g.hurt(s.damage)
+          }
+          e.attackAt=0;e.state='recover';e.cooldown=now+s.delay
+        }
+        continue
+      }
+      if(e.cooldown>now+s.delay-.43){e.clip='idle';continue}
+      const barrage=boss&&now>e.special&&d<22
+      if(e.visible&&(d<s.range||barrage)&&now>=e.cooldown){
+        if(barrage)e.special=now+5
+        e.state=barrage?'barrage':'attack'
+        e.clip=++e.attacks%2?'attack1':'attack2'
+        e.attackAt=now+(boss?.52:.32)
+        g.sound('bite',0,d)
+        continue
+      }
+      if(e.visible&&d<Math.min(s.range,6)){e.clip='idle';continue}
+      const roam=!e.alert&&e.state!=='investigate'
+      if(roam&&e.age<.5){e.clip='idle';continue}
+      const frenzy=boss&&e.health<e.max*.5
+      const speed=s.speed*dir.mode.speed*dir.current.speed*(roam?.47:frenzy?1.68:1)
+      e.clip=frenzy?'run':s.walk
+      this.nav.chase(e,roam?{x:e.x+Math.sin(e.id),z:e.z+Math.cos(e.id)}:p,speed*dt)
+    }
+  }
+}

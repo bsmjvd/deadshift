@@ -8,3 +8,4 @@
 
 Prototype verified in Chrome with Playwright including mouse input, kills, death and restart. Graybox art is temporary.
 Combat verified with Chrome headshot, reload, switching and animated death. Blender previews and five in-game views reviewed.
+Survival verified by accelerated Chrome run with unlimited precision shots (186 kills), boss volley, armor, normal combat and in-game variant review. Bulkier backs may settle slightly into the ground on death.

@@ -55,6 +55,8 @@ def surface(name, lit=False):
 
 skin=surface("Fever")
 eyes=surface("Embers",True)
+acid=surface("Bile", True)
+acid.node_tree.nodes.get("Principled BSDF").inputs["Emission Color"].default_value=(.23,1,.008,1)
 
 def character(name):
     rng=random.Random(84)
@@ -69,6 +71,20 @@ def character(name):
     pants=0x3e3940
     sole=0x201d21
     fire=0xffb422
+    runner=name=="Runner"
+    tank=name=="Tank"
+    spitter=name=="Spitter"
+    boss=name=="Boss"
+    if runner:
+        flesh,rot,coat,pants=0xc6ab98,0x9c6f57,0xc63724,0x26232b
+    if tank:
+        flesh,rot,coat,pants=0x8b8173,0x987163,0xc18028,0x41464c
+    if spitter:
+        flesh,rot,coat,pants=0xa8bc48,0x5f7b21,0x4c5933,0x2d3037
+    if boss:
+        flesh,rot,coat,pants=0x95514b,0x572d30,0x78252a,0x342633
+    width={"Runner":.85,"Tank":1.27,"Boss":1.35,"Spitter":.95}.get(name,1)
+    depth={"Runner":.88,"Tank":1.35,"Boss":1.43}.get(name,1)
 
     def loft(bind, color, rings, n=10, fray=0, roll=0):
         """Each section is z, horizontal radii, center x/y and optional weight.
@@ -79,7 +95,9 @@ def character(name):
             for i in range(n):
                 a=tau*i/n
                 h=z + roll*cos(a) + (fray*rng.random() if j==0 else 0)
-                verts.append((x+w*cos(a),y+d*sin(a),h))
+                face=bind in ("Head","Jaw")
+                verts.append(((x+w*cos(a))*(1 if face else width),
+                              (y+d*sin(a))*(1 if face else depth),h))
                 if isinstance(bind,tuple):
                     low,high=bind
                     pivot=arm.bones[low].head_local.z
@@ -167,21 +185,122 @@ def character(name):
     loft(skull,rot,[(1.59,.021,.018,0,-.217),(1.612,.023,.031,0,-.218),
          (1.673,.011,.021,0,-.198)],7)
     for s in [-1,1]: lump(skull,void,s*.01,-.239,1.605,.008,.007,.009)
-    loft(skull,sole,[(1.675,.107,.093,0,-.045),(1.76,.108,.117,0,-.068),
-         (1.801,.082,.093,0,-.074),(1.823,.04,.053,.014,-.061)],13,.073)
+    if name=="Walker":
+        loft(skull,sole,[(1.675,.107,.093,0,-.045),(1.76,.108,.117,0,-.068),
+             (1.801,.082,.093,0,-.074),(1.823,.04,.053,.014,-.061)],13,.073)
     for i in range(7):
         lump(skull,wound,.091-i*.009,-.138-i*.01,1.688+i*.012,.013,.016,.02,.012)
-    for i in range(23):
+    for i in range(23 if name=="Walker" else 10):
         x=rng.uniform(-.104,.112)
         r=rng.uniform(.005,.017)
         lump("Chest",rng.choice([red,wound,void]),x,-.123+x*x,1.327+rng.uniform(-.081,.079),r,.014,r*1.8,n=5)
+
+    if runner:
+        # Track stripes, a blade-like crest and elongated claws.
+        for i in range(9):
+            y=-.16+.025*i
+            z=1.78-3*(y+.08)**2
+            loft(skull,0x6f211b,[(z,.024,.044,0,y),(z+.036,.028,.037,0,y),
+                (z+.102,.007,.008,0,y+.056)],6)
+        for s,k in [(-1,"R"),(1,"L")]:
+            lump("Arm"+k,bone,s*.313,0,1.314,.029,.074,.112,s*.026)
+            lump("Thigh"+k,coat,s*.193,-.035,.722,.014,.02,.201)
+            lump("Elbow"+k,wound,s*.286,-.044,.897,.048,.058,.038)
+            for i in range(4):
+                y= -.12+i*.026
+                x=s*(.27+i*.003)
+                loft("Hand"+k,void,[(.614,.003,.003,x-.048*s,y),
+                    (.677,.013,.013,x,y),(.713,.012,.012,x+.02*s,y)],5)
+
+    if tank:
+        # Ruptured riot helmet and armored cuirass.
+        steel=0x292d34
+        trim=0x6a6d64
+        loft(skull,steel,[(1.671,.135,.165,0,-.08),(1.705,.136,.166,0,-.08),
+             (1.785,.123,.147,0,-.068),(1.833,.077,.093,0,-.061)],12)
+        lump(skull,trim,0,-.232,1.69,.119,.03,.018)
+        loft("Chest",steel,[(1.123,.165,.144,0,0),(1.309,.205,.171,0,0),
+            (1.421,.186,.157,0,0),(1.493,.127,.126,0,0)],10)
+        for i in range(4):
+            lump("Chest",trim if i==3 else 0x494e4e,0,-.147,1.173+i*.065,.137,.031,.038,n=8)
+        for s,k in [(-1,"R"),(1,"L")]:
+            lump(skull,steel,s*.107,-.066,1.645,.033,.082,.063)
+            lump("Arm"+k,steel,s*.238,0,1.365,.127,.141,.122)
+            lump("Arm"+k,0xf0a42d,s*.248,-.009,1.375,.128,.145,.028)
+            lump("Elbow"+k,steel,s*.279,-.023,.948,.088,.092,.123)
+            lump("Knee"+k,trim,s*.123,-.097,.492,.077,.046,.103)
+            lump("Hand"+k,steel,s*.31,-.064,.786,.044,.075,.074)
+            for i in range(3):
+                lump("Spine",steel,s*(.033+.059*i),-.117+i*.011,1.008,.034,.043,.071,n=5)
+
+    if spitter:
+        # Acid bladders and luminous droplets hanging from the jaw.
+        lump("Chest",rot,0,.113,1.396,.236,.157,.215,n=11)
+        for i in range(17):
+            a=i*2.4
+            r=rng.uniform(.033,.083)
+            x=.182*cos(a)
+            y=.153+.087*sin(a)
+            z=1.403+rng.uniform(-.094,.14)
+            lump("Chest",fire if i%4==0 else 0x8da923,x,y,z,r,r,r*1.26)
+        for s in [-1,1]:
+            lump("Neck",rot,s*.084,-.09,1.5,.081,.091,.091)
+            lump("Neck",fire,s*.103,-.147,1.5,.043,.039,.049)
+            for i in range(5):
+                lump(skull,0x769113,s*rng.uniform(.01,.082),-.078+i*.01,1.779,
+                     .046,.056,.058)
+        for i in range(5):
+            x=.019*(i-2)
+            loft("Jaw",fire,[(1.383+rng.random()*.1,.003,.003,x,-.242),
+                 (1.491,.008,.011,x,-.236),(1.56,.01,.009,x,-.224)],6)
+        for i in range(4):
+            lump("Chest",fire,(i%2-.5)*.068,-.135,1.238+i*.04,.024,.021,.028)
+
+    if boss:
+        # Broken crown, calcified shoulder spurs and an exposed heart.
+        carapace=0x352434
+        lump("Chest",carapace,0,.068,1.324,.279,.186,.238,n=14)
+        lump("Chest",void,0,-.12,1.307,.171,.055,.188,n=13)
+        lump("Chest",fire,0,-.143,1.321,.092,.047,.104,n=13)
+        lump("Spine",carapace,0,0,1.017,.186,.14,.122,n=11)
+        for s,k in [(-1,"R"),(1,"L")]:
+            for i in range(5):
+                x=s*(.093+i*.002)
+                lump("Chest",bone,x,-.165,1.179+i*.057,.091,.033,.022,s*.049)
+                lump("Chest",rot,x,-.132,1.17+i*.056,.109,.042,.039,s*.041)
+            loft(skull,bone,[(1.664,.038,.051,s*.078,-.077),
+                 (1.759,.046,.058,s*.109,-.054),(1.819,.031,.038,s*.15,-.018),
+                 (1.926,.005,.006,s*.161,.05)],9)
+            lump(skull,carapace,s*.057,-.185,1.699,.063,.042,.033,s*.028)
+            lump("Arm"+k,carapace,s*.238,0,1.389,.148,.169,.166,n=12)
+            for i in range(8):
+                a=i*tau/8
+                x=s*(.238+.104*cos(a))
+                y=.133*sin(a)
+                z=1.447-.021*cos(a)
+                lump("Arm"+k,red,x,y,z,.067,.056,.069)
+                loft("Arm"+k,bone,[(z-.036,.053,.047,x,y),
+                    (z+.041,.046,.044,x+s*.032,y*.99),
+                    (z+rng.uniform(.11,.214),.004,.005,x+s*.122,y*1.41)],8)
+            lump("Elbow"+k,rot,s*.283,-.018,.956,.112,.098,.171,n=11)
+            for i in range(3):
+                lump("Elbow"+k,carapace,s*.297,-.025,.851+.075*i,.125,.119,.046,s*.044,n=11)
+            lump("Hand"+k,red,s*.297,-.062,.799,.059,.079,.093)
+            for i in range(4):
+                y= -.12+i*.028
+                x=s*(.27+i*.003)
+                loft("Hand"+k,bone,[(.58,.003,.003,x-.066*s,y),
+                    (.66,.016,.016,x,y),(.74,.021,.019,x+.02*s,y)],7)
+            lump("Knee"+k,carapace,s*.123,-.065,.437,.09,.087,.167)
+            for i in range(3):
+                lump("Knee"+k,bone,s*.125,-.117,.346+i*.073,.067,.041,.024,s*.021)
 
     mesh=bpy.data.meshes.new(name)
     mesh.from_pydata(verts,[],faces)
     mesh.update()
     obj=bpy.data.objects.new(name,mesh)
     scene.collection.objects.link(obj)
-    for m in [skin,eyes]: mesh.materials.append(m)
+    for m in [skin,acid if spitter else eyes]: mesh.materials.append(m)
     for f,lit in zip(mesh.polygons,emit):
         f.material_index=int(lit)
     col=mesh.color_attributes.new("Pigment","FLOAT_COLOR","POINT")
@@ -191,7 +310,7 @@ def character(name):
         for group,w in weights.items():
             if w>0: obj.vertex_groups[group].add([i],w,"REPLACE")
     print(name,len(mesh.loop_triangles),"tris")
-    assert len(mesh.loop_triangles) <= 6000
+    assert len(mesh.loop_triangles) <= (12000 if boss else 6000)
     lod=obj.copy()
     lod.name=name+"_LOD1"
     lod.data=mesh.copy()
@@ -209,7 +328,8 @@ def character(name):
         instance.modifiers.new("Skin","ARMATURE").object=rig
     lod.hide_render=True
 
-character("Walker")
+for kind in ["Walker","Runner","Tank","Spitter","Boss"]:
+    character(kind)
 
 def clip(name,length):
     ad=rig.animation_data_create()

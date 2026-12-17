@@ -4,7 +4,15 @@ All meshes, materials, generated textures, clips and audio are project originals
 
 | Asset | Bundle | Triangles | LOD1 |
 | --- | --- | ---: | ---: |
+| [Boss](asset-previews/Boss.png) | infected.glb | 8096 | 3221 |
+| [Runner](asset-previews/Runner.png) | infected.glb | 4930 | 1957 |
+| [Spitter](asset-previews/Spitter.png) | infected.glb | 5758 | 2284 |
+| [Tank](asset-previews/Tank.png) | infected.glb | 5200 | 2062 |
 | [Walker](asset-previews/Walker.png) | infected.glb | 4644 | 1841 |
+| [Medkit](asset-previews/Medkit.png) | supplies.glb | 436 | 180 |
+| [Ammo](asset-previews/Ammo.png) | supplies.glb | 468 | 204 |
+| [Armor](asset-previews/Armor.png) | supplies.glb | 424 | 180 |
+| [Acid](asset-previews/Acid.png) | supplies.glb | 464 | 176 |
 | [pistol](asset-previews/pistol.png) | weapons.glb | 2036 | 795 |
 | [shotgun](asset-previews/shotgun.png) | weapons.glb | 2756 | 1057 |
 | [rifle](asset-previews/rifle.png) | weapons.glb | 3180 | 1189 |
