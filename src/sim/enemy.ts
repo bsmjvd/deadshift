@@ -19,6 +19,7 @@ export class Enemy {
   attackAt=0
   attacks=0
   special=4
+  enraged=false
   voice=0
   age=0
   get spec(){return species[this.model]}

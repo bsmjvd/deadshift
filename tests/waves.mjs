@@ -27,11 +27,14 @@ try{
    const b=test.director.spawn(0,-4,'Boss')
    test.enemies=[b];b.special=0
    for(let i=0;i<34;i++)test.step(keys,1/60)
-   return [g.director.completed,g.byType,g.player.health,test.player.armor,test.items.filter(i=>i.type==='Acid').length]
+   const acid=test.items.filter(i=>i.type==='Acid').length
+   b.health=b.max*.4
+   for(let i=0;i<3;i++)test.step(keys,1/60)
+   return [g.director.completed,g.byType,g.player.health,test.player.armor,acid,test.enemies.filter(e=>e.model==='Runner').length]
  })
  console.log(result)
  assert.equal(result[0],10);assert.equal(result[1].Boss,1);assert.ok(result[2]>0)
- assert.equal(result[3],40);assert.equal(result[4],5)
+ assert.equal(result[3],40);assert.equal(result[4],5);assert.equal(result[5],3)
  await page.click('[data-id=loadout]')
  await page.click('[data-id=start]')
  await page.waitForFunction(()=>document.pointerLockElement)

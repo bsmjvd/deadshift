@@ -26,7 +26,7 @@ Pistol, shotgun and carbine are starters. The SMG unlocks as a starter after sur
 | Runner | 102 | 3.85 | 12 | fast flanker, dangerous in groups |
 | Tank | 365 | 1.23 | 32 | slow, needs sustained fire |
 | Spitter | 145 | 2.04 | 16 | ranged acid at 15 m; crouch under the glob |
-| Boss | 2300 | 2.18 | 39 | wave 10, five-glob acid volley, $1500 bounty |
+| Boss | 2300 | 2.18 | 39 | wave 10, five-glob acid volley; below half HP it roars, summons three runners and charges; $1500 bounty |
 
 Waves add Runners from wave 2, Tanks from 4, Spitters from 5, and the Boss in wave 10. Each wave scales HP, speed and damage. Difficulty (Recruit, Survivor, Nightmare) multiplies HP, speed and damage on top.
 

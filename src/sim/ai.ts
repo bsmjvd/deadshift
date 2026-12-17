@@ -1,5 +1,6 @@
 import {Navigation} from './navigation'
 import {wallDistance} from './world'
+import {entries} from './waves'
 import type {Game} from './game'
 import type {Enemy} from './enemy'
 
@@ -34,6 +35,15 @@ export class Horde {
         }
       }
       e.yaw=Math.atan2(dx,dz)
+      if(boss&&!e.enraged&&e.health<e.max*.5){
+        // Second phase: one roar and three runners from the far entrances.
+        e.enraged=true
+        g.sound('roar',-(dx*Math.cos(p.yaw)-dz*Math.sin(p.yaw))/(d||1))
+        g.message='The brute calls the horde';g.messageUntil=now+2.5
+        for(const [x,z] of entries.filter(([x,z])=>Math.hypot(p.x-x,p.z-z)>=10).slice(0,3)){
+          const r=dir.spawn(x,z,'Runner');r.alert=true;g.enemies.push(r)
+        }
+      }
       if(e.hit>0&&!boss){
         e.state='stagger';e.clip=e.hit>.23?'stagger':'hit_front';e.attackAt=0;continue
       }
