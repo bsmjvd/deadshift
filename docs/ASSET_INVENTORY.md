@@ -39,5 +39,8 @@ All meshes, materials, generated textures, clips and audio are project originals
 | [rifle](asset-previews/rifle.png) | weapons.glb | 3180 | 1189 |
 | [smg](asset-previews/smg.png) | weapons.glb | 3108 | 1173 |
 | [sniper](asset-previews/sniper.png) | weapons.glb | 3672 | 1353 |
+| [revolver](asset-previews/revolver.png) | weapons.glb | 2576 | 922 |
+| [burst](asset-previews/burst.png) | weapons.glb | 3324 | 1245 |
+| [lmg](asset-previews/lmg.png) | weapons.glb | 3844 | 1449 |
 
-The infected bundle includes a shared skeleton with idle, walk, run, two attacks, hit, stagger and two deaths. Web Audio PCM synthesis lives under src/audio/synth. The flash and particles are runtime effects in src/render.
+Each weapon keeps `<id>_mag` and `<id>_slide` as separate nodes for reload and fire motion. On the revolver they are the cylinder and the hammer, on the LMG the ammo box and bolt. The infected bundle includes a shared skeleton with idle, walk, run, two attacks, hit, stagger and two deaths. Web Audio PCM synthesis lives under src/audio/synth. The flash and particles are runtime effects in src/render.

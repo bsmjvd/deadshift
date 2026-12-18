@@ -7,6 +7,9 @@ const weapons: Record<string, [number, number, number, number]> = {
   rifle: [122, .19, .85, .83],
   smg: [194, .09, .54, .67],
   sniper: [72, .45, .94, 1],
+  revolver: [96, .34, .88, 1],
+  burst: [171, .11, .97, .72],
+  lmg: [104, .21, .63, .9],
 }
 
 function synthesize(context: AudioContext, name: string) {
@@ -57,6 +60,16 @@ function synthesize(context: AudioContext, name: string) {
       metal(.48, .67)
     }
     if (name === 'sniper') layer(.026, .23, .32, 312, 1420)
+    // Magnum boom with a ringing frame, a dry snap, and a heavy bolt's clatter.
+    if (name === 'revolver') {
+      layer(.003, .52, .55, 54, 170)
+      layer(.012, .3, .1, 2210, 0, 1, .004)
+    }
+    if (name === 'burst') layer(.002, .05, .34, 430, 960)
+    if (name === 'lmg') {
+      layer(0, .14, .5, 61, 88)
+      metal(.07, .3)
+    }
   } else switch (name) {
     case 'reload':
       metal(0, .43)

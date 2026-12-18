@@ -62,7 +62,7 @@ window.onkeydown=e=>{
     if(game.director.wait>0)stop('shop')
     else {game.message='Shop opens between waves';game.messageUntil=game.time+1.4}
   }
-  if(/^Digit[1-5]$/.test(code))game.select(+code.slice(-1)-1)
+  if(/^Digit[1-9]$/.test(code))game.select(+code.slice(-1)-1)
 }
 window.onkeyup=e=>keys.delete(canonical(e.code)??'')
 window.onmousemove=e=>{if(playing)game.player.look(e.movementX,e.movementY,profile.sensitivity*(1-game.guns.aim*(game.guns.slot===4?.71:.27)))}

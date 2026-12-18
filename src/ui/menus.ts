@@ -5,7 +5,7 @@ import type {Game} from '../sim/game'
 import {icon,print} from './identity'
 const logo=print()
 const menu=document.querySelector('main')!
-const actions=['Forward','Back','Left','Right','Reload','Trade','Jump','Sprint','Crouch','Slot 1','Slot 2','Slot 3','Slot 4','Slot 5']
+const actions=['Forward','Back','Left','Right','Reload','Trade','Jump','Sprint','Crouch',...weapons.map((_,i)=>'Slot '+(i+1))]
 const key=(s:string)=>s.replace(/^(Digit|Key)/,'').replace(/(Left|Right)$/,'')
 const button=(id:string,text:string,cls='',disabled=false)=>`<button data-id="${id}" class="${cls}" ${disabled?'disabled':''}>${text}</button>`
 const back=button('back',icon('back')+'Back','back')

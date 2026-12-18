@@ -75,13 +75,19 @@ export class Game {
     this.impacts.push({x:p.x+dir.x*t,y:p.eye+t*slope,z:p.z+dir.z*t,blood:!!target,head})
   }
   fire(){
-    const p=this.player,a=this.guns,w=a.current
-    if(a.cooldown||a.swap||a.reload)return
+    const a=this.guns
+    if(a.cooldown||a.swap||a.reload||a.queued)return
     if(!a.ammo[a.slot]){
       a.cooldown=.28;this.sound('empty');this.reload();return
     }
+    a.queued=a.current.burst
+    this.shoot()
+  }
+  // One round of a trigger pull. The last round of a burst holds the trigger for one cycle per round.
+  private shoot(){
+    const p=this.player,a=this.guns,w=a.current
     a.ammo[a.slot]--;this.shots++;this.horde.noise=this.time;this.used.add(w.name)
-    a.cooldown=60/w.rpm
+    a.cooldown=60/w.rpm*(--a.queued?1:w.burst)
     const spread=w.spread*(1-a.aim*(w.pellets>1?.28:.92))*(p.moving?1.5:1)
     for(let i=0;i<w.pellets;i++){
       const angle=i*2.4+this.shots,r=(w.pellets>1?Math.sqrt(i/w.pellets):Math.random())*spread
@@ -99,6 +105,7 @@ export class Game {
     p.pitch-=a.kick*(1-Math.exp(-15*dt))*.36
     a.tick(dt,this.aiming)
     this.damage=Math.max(0,this.damage-dt);this.hit=Math.max(0,this.hit-dt)
+    if(a.queued&&!a.cooldown){if(a.ammo[a.slot]&&!a.reload)this.shoot();else a.queued=0}
     if(this.firing&&a.current.auto)this.fire()
     if(p.moving&&!p.y&&this.time>this.nextStep){
       this.sound('foot');this.nextStep=this.time+(p.sprinting?.28:.41)

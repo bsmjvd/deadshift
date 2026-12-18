@@ -5,7 +5,7 @@ import {waves, difficulties} from './waves'
 const storageKey = 'deadshift.profile.v1'
 const actions = ['KeyW','KeyS','KeyA','KeyD','KeyR','KeyE','Space','ShiftLeft','ControlLeft',
   ...weapons.map((_, i) => 'Digit' + (i + 1))]
-export const unlockAt = [0,0,0,2,4]
+export const unlockAt = [0,0,0,2,4,3,5,7]
 export const profile = {
   best: 0, record: 0, difficulty: 1, slot: 0, quality: 1, volume: .65, sensitivity: 1,
   bindings: Object.fromEntries(actions.map(code => [code, code])) as Record<string,string>
@@ -31,10 +31,17 @@ function load() {
     read('sensitivity', 5, .1, false)
     read('slot', weapons.length - 1)
     if (!available(profile.slot)) profile.slot = 0
-    const codes = actions.map(action => stored.bindings?.[action])
-    if (new Set(codes).size === actions.length &&
+    // Older saves lack newer actions. Those keep their defaults unless a saved key displaces one,
+    // which then takes the key the displacing action vacated, as a rebind swap would.
+    const saved = actions.filter(action => stored.bindings?.[action] !== undefined)
+    const codes = saved.map(action => stored.bindings[action]), b = profile.bindings
+    if (new Set(codes).size === codes.length &&
         codes.every(c => typeof c === 'string' && /^[A-Za-z][A-Za-z0-9]{0,31}$/.test(c) && c !== 'Escape')) {
-      actions.forEach((action,i) => profile.bindings[action] = codes[i])
+      saved.forEach((action,i) => {
+        const old = actions.find(k => b[k] === codes[i])
+        if (old) b[old] = b[action]
+        b[action] = codes[i]
+      })
     }
   } catch { /* Missing or corrupt storage leaves playable defaults. */ }
 }
@@ -76,7 +83,7 @@ export function offers(g: Game) {
     offer('Refill reserves', 80, () => weapons.some((w,i) => g.owned[i] && a.reserve[i] < w.reserve),
       () => weapons.forEach((w,i) => { if (g.owned[i]) a.reserve[i] = w.reserve }))
   ]
-  const prices = [100,250,300,325,500]
+  const prices = [100,250,300,325,500,350,425,600]
   weapons.forEach((w,i) => {
     if (!g.owned[i]) list.push(offer(w.name, prices[i], () => !g.owned[i], () => {
       g.owned[i] = true

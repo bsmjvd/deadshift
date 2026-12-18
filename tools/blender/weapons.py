@@ -149,15 +149,55 @@ def sights(body, y, front, z, base):
     body.box(orange,(0,front,z-2),(8,14,5))
 
 
+def guard(b, grip=rubber):
+    b.box(grip,(0,0,-9),(33,50,128),6,-14)
+    b.box(ink,(0,51,2),(13,64,7),2)
+    b.box(ink,(0,77,22),(13,9,42),2,13)
+    b.box(steel,(0,41,23),(9,11,30),2,19)
+
+
+def muzzle(b, length, accent):
+    b.tube(rubber,(0,length-26,75),18,52,'Y',12)
+    b.tube(accent,(0,length-44,75),19,6,'Y',12)
+    b.tube(ink,(0,length,75),11,1,'Y',12)
+
+
+def pins(b):
+    for side in [-1,1]:
+        for y in [-20,94]:
+            b.tube(edge,(side*17,y,43),5,4,'X',6)
+            b.tube(ink,(side*19,y,43),2,2,'X',6)
+        b.box(orange,(side*18,9,43),(5,20,6),1,-14)
+
+
+def assemble(name, b, m, s):
+    root = bpy.data.objects.new(name, None)
+    bpy.context.collection.objects.link(root)
+    parts = [part.output(name + suffix,root) for part,suffix in [(b,'_frame'),(m,'_mag'),(s,'_slide')]]
+    lod = bpy.data.objects.new(name + '_LOD1',None)
+    bpy.context.collection.objects.link(lod)
+    count = sum(len(obj.data.loop_triangles) for obj in parts)
+    lows = []
+    for obj in parts:
+        low = obj.copy()
+        low.name = obj.name + '_LOD1'
+        low.parent = lod
+        bpy.context.collection.objects.link(low)
+        dec = low.modifiers.new('LOD', 'DECIMATE')
+        dec.ratio = .4
+        bpy.context.view_layer.update()
+        low.data = bpy.data.meshes.new_from_object(low.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+        low.modifiers.clear()
+        lows.append(low)
+    print(name, count, 'triangles', sum(len(obj.data.loop_triangles) for obj in lows), 'LOD1')
+
+
 def build(name, length, accent, support):
     pistol, pump = name == 'pistol', name == 'shotgun'
     sniper, smg = name == 'sniper', name == 'smg'
     b, m, s = Part(), Part(), Part()
     hands(b, support)
-    b.box(rubber,(0,0,-9),(33,50,128),6,-14)
-    b.box(ink,(0,51,2),(13,64,7),2)
-    b.box(ink,(0,77,22),(13,9,42),2,13)
-    b.box(steel,(0,41,23),(9,11,30),2,19)
+    guard(b)
     b.box(iron,(0,43,43),(34,171,26),4)
     if pistol:
         s.box(steel,(0,61,75),(37,217,40),6,port=True)
@@ -217,31 +257,151 @@ def build(name, length, accent, support):
                 b.tube(iron,(26,94,145),17,27,'X')
             else:
                 sights(b,14,157+depth,125 if smg else 142,110)
-    b.tube(rubber,(0,length-26,75),18,52,'Y',12)
-    b.tube(accent,(0,length-44,75),19,6,'Y',12)
-    b.tube(ink,(0,length,75),11,1,'Y',12)
+    muzzle(b, length, accent)
+    pins(b)
+    assemble(name, b, m, s)
+
+
+def revolver(name, length):
+    """Six-shot magnum. The cylinder is the magazine and the hammer is the slide."""
+    b, m, s = Part(), Part(), Part()
+    hands(b, 0)
+    guard(b, wood)
     for side in [-1,1]:
-        for y in [-20,94]:
-            b.tube(edge,(side*17,y,43),5,4,'X',6)
-            b.tube(ink,(side*19,y,43),2,2,'X',6)
-        b.box(orange,(side*18,9,43),(5,20,6),1,-14)
-    root = bpy.data.objects.new(name, None)
-    bpy.context.collection.objects.link(root)
-    parts = [part.output(name + suffix,root) for part,suffix in [(b,'_frame'),(m,'_mag'),(s,'_slide')]]
-    lod = bpy.data.objects.new(name + '_LOD1',None)
-    bpy.context.collection.objects.link(lod)
-    count = sum(len(obj.data.loop_triangles) for obj in parts)
-    print(name, count, 'triangles')
-    for obj in parts:
-        low = obj.copy()
-        low.name = obj.name + '_LOD1'
-        low.parent = lod
-        bpy.context.collection.objects.link(low)
-        dec = low.modifiers.new('LOD', 'DECIMATE')
-        dec.ratio = .4
-        bpy.context.view_layer.update()
-        low.data = bpy.data.meshes.new_from_object(low.evaluated_get(bpy.context.evaluated_depsgraph_get()))
-        low.modifiers.clear()
+        b.box('7a4330',(side*16,-1,-12),(5,40,98),2,-14)
+        for t in [-30,-14,2,18]:
+            b.box('5a2e22',(side*18.5,t*.24-1,t*.97-12),(2,34,3),0,-14)
+        b.tube(brass,(side*19,-6,-34),5,2,'X',8)
+        b.tube(edge,(side*16.5,6,60),4,2,'X',6)
+    b.box(steel,(0,-16,-74),(35,52,7),3,-14)
+    b.box(steel,(0,2,62),(32,28,62),5)
+    b.box(steel,(0,40,33),(28,78,16),4)
+    b.box(steel,(0,40,89),(24,78,10),3)
+    b.box(steel,(0,72,78),(28,14,30),4)
+    b.box(iron,(-15,10,62),(4,14,10),1)
+    b.tube(steel,(0,(78+length)/2,75),12,length-78,'Y',12)
+    b.box(steel,(0,(81+length)/2,60),(20,length-81,22),4)
+    b.box(iron,(0,(78+length)/2,88),(10,length-78,6),2)
+    for i in range(6):
+        b.box(ink,(0,100+i*24,90),(11,8,3))
+    b.box(steel,(0,length-16,94),(5,22,14),1)
+    b.box(orange,(0,length-27,97),(6,2,5))
+    for x in [-6,6]:
+        b.box(ink,(x,6,97),(5,10,8),1)
+        b.tube(mint,(x,0,99),1.5,1,'Y',8)
+    b.tube(edge,(0,length-1,75),12.5,2,'Y',12)
+    b.tube(ink,(0,length,75),7,1,'Y',12)
+    b.tube(ink,(0,length-3,58),4,2,'Y',8)
+    m.tube(edge,(0,42,61),22,46,'Y',12)
+    for k in range(6):
+        a = radians(30 + 60 * k)
+        m.box(steel,(20.3*cos(a),42,61+20.3*sin(a)),(3,30,8),0,-(30 + 60 * k),'Y')
+        a += radians(60)
+        m.tube(ink,(14*cos(a),65.4,61+14*sin(a)),5.5,1.2,'Y',8)
+        m.tube(brass,(14*cos(a),65.6,61+14*sin(a)),3.8,1.2,'Y',8)
+    m.tube(steel,(0,66,61),5,4,'Y',8)
+    s.box(steel,(0,-9,82),(8,14,24),2,25)
+    s.box(ink,(0,-18,96),(11,15,6),2,-15)
+    assemble(name, b, m, s)
+
+
+def lmg(name, length, accent, support):
+    """Belt-fed support gun with a hundred-round box, heat shield, carry handle and folded bipod."""
+    box = '4d5236'
+    b, m, s = Part(), Part(), Part()
+    hands(b, support)
+    guard(b)
+    b.box(iron,(0,43,43),(34,171,26),4)
+    stock(b, accent, 250)
+    b.box(iron,(0,70,72),(54,260,66),7,port=True)
+    s.tube(steel,(0,70,75),22,62)
+    s.tube(ink,(24,62,75),5,28,'X',8)
+    s.tube(steel,(40,62,75),9,13,'X',8)
+    b.box(iron,(0,90,113),(50,150,16),4)
+    b.box(ink,(0,12,116),(30,12,14),3)
+    for i in range(4):
+        b.box(ink,(0,75+i*24,121),(40,6,3))
+    b.tube(steel,(0,164,110),6,54,'X',8)
+    sights(b,40,length-72,152,121)
+    b.box(iron,(0,length-72,92),(20,24,22),3)
+    b.box(accent,(0,350,64),(52,300,72),8)
+    for i in range(8):
+        for side in [-1,1]:
+            b.box(ink,(side*26,226+i*34,80),(3,20,14))
+        b.box(ink,(0,226+i*34,100),(32,20,3))
+    for side in [-1,1]:
+        b.box(rubber,(side*26,350,47),(5,276,18),2)
+    b.tube(iron,(0,(154+length)/2,75),16,length-154)
+    b.box(iron,(0,525,64),(34,40,52),5)
+    b.tube(steel,(0,620,50),7,150)
+    b.box(ink,(0,560,38),(30,20,16),4)
+    for side in [-1,1]:
+        b.tube(steel,(side*11,660,36),5,190,'Y',6)
+        b.box(rubber,(side*11,760,36),(12,16,14),3)
+    for y in [575,655]:
+        b.box(ink,(0,y,100),(12,12,24),2)
+    b.box(rubber,(0,615,118),(18,100,14),5)
+    muzzle(b, length, accent)
+    pins(b)
+    m.box(box,(0,158,-20),(58,116,118),6)
+    m.box(ink,(0,158,36),(62,120,8),2)
+    for side in [-1,1]:
+        for z in [-50,10]:
+            m.box(ink,(side*29,158,z),(2,100,5))
+    m.box(steel,(30,196,18),(4,14,16),1)
+    m.box(brass,(29.5,135,-20),(2,34,52))
+    m.box(rubber,(-30,158,-20),(3,70,20),1)
+    for i in range(5):
+        m.tube(brass,(-38,118+i*13,50),5,26,'X',6)
+    m.box(ink,(-38,144,44),(14,66,4))
+    assemble(name, b, m, s)
+
+
+def burst(name, length, accent, support):
+    """Bullpup three-round-burst rifle with an open reflex sight. The magazine sits behind the grip."""
+    b, m, s = Part(), Part(), Part()
+    hands(b, support)
+    guard(b)
+    b.box(iron,(0,43,43),(34,171,26),4)
+    b.box(accent,(0,-206,34),(50,148,98),12)
+    b.box(accent,(0,-148,70),(48,40,46),8,28)
+    b.box(rubber,(0,-284,34),(52,14,102),5)
+    b.box(ink,(0,-214,84),(30,104,5),2)
+    for side in [-1,1]:
+        b.box(rubber,(side*25,-212,22),(3,96,50),2)
+        b.tube(steel,(side*26,-262,-4),6,4,'X',6)
+    b.box(iron,(0,-95,74),(54,82,52),5,port=True)
+    b.box(accent,(0,-95,36),(48,84,28),6)
+    b.box(accent,(0,18,74),(50,146,52),10)
+    s.tube(steel,(0,-95,77),22,62)
+    s.tube(ink,(24,-103,77),5,28,'X',8)
+    s.tube(steel,(40,-103,77),9,13,'X',8)
+    b.box(iron,(0,205,64),(48,230,70),8)
+    for side in [-1,1]:
+        for i in range(6):
+            b.box(ink,(side*24,112+i*34,80),(3,22,11))
+        b.box(rubber,(side*24,205,52),(5,206,22),2)
+    b.box(ink,(0,60,105),(26,500,8),2)
+    for i in range(16):
+        b.box(steel,(0,-180+i*31,111),(28,12,6))
+    b.box(ink,(0,-30,116),(30,56,14),3)
+    for side in [-1,1]:
+        b.box(ink,(side*15,-24,139),(5,28,34),1.5)
+    b.box(ink,(0,-24,158),(35,28,6),2)
+    b.tube(steel,(19,-36,127),6,8,'X',8)
+    b.box(glass,(0,-11,124),(25,2,2))
+    b.box(orange,(0,-11,139),(2.5,1,2.5))
+    b.tube(iron,(0,(320+length)/2,75),13,length-320)
+    b.box(ink,(0,345,64),(26,22,34),3)
+    muzzle(b, length, accent)
+    pins(b)
+    tall = 120
+    m.box(rubber,(0,-95,22-tall/2),(36,64,tall),6,8)
+    m.box(accent,(0,-85,23-tall),(39,68,16),3,8)
+    for side in [-1,1]:
+        for y in [-103,-87,-71]:
+            m.box(iron,(side*18,y,20-tall/2),(3,6,tall-36),0,8)
+    assemble(name, b, m, s)
 
 
 build('pistol',206,orange,0)
@@ -249,4 +409,7 @@ build('shotgun',730,wood,314)
 build('rifle',600,'928166',317)
 build('smg',380,'9e4130',232)
 build('sniper',840,'686d4c',340)
+revolver('revolver',250)
+burst('burst',520,'5d7684',250)
+lmg('lmg',800,'5c6a43',350)
 finish('weapons')

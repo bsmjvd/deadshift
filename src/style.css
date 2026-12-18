@@ -47,6 +47,9 @@ h2{font-size:clamp(36px,7.4vh,90px);letter-spacing:.015em;margin:0 0 3vh}
 .mapping button,.summary div{font:600 14px Arial;text-transform:none}
 .summary div{flex-direction:column;padding:9px 0;gap:7px}
 .choices button{justify-content:center}
+.loadout .options,.shop .options{grid-template-columns:1fr 1fr}
+.shop .options button:nth-child(-n+4){grid-column:span 2}
+.shop .choices{grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
 .panel button.selected{background:var(--ivory);color:#141313}
 .panel button:not(:disabled,:is(.primary,.back,.link)):hover{background:#ff6541;color:#111}
 small,kbd{font:600 13px Consolas,monospace;text-transform:uppercase;letter-spacing:.04em}

@@ -40,11 +40,22 @@ assert.deepEqual(await p.evaluate(()=>[debugGame().owned[3],debugGame().guns.slo
 await p.click('[data-id=resume]')
 await playing()
 await p.evaluate(()=>debugGame().owned.fill(true))
-for(let i=2;i<=5;i++){
-  await p.keyboard.press('Digit'+i)
-  await p.waitForFunction(i=>debugGame().guns.slot===i-1&&!debugGame().guns.swap,i)
-  await p.screenshot({path:'test-results/slot'+i+'.png'})
+for(let i=4;i<12;i++){
+  await p.keyboard.press('Digit'+(i%8+1))
+  await p.waitForFunction(i=>debugGame().guns.slot===i%8&&!debugGame().guns.swap,i)
+  await p.screenshot({path:'test-results/weapon-'+await p.evaluate(()=>debugGame().guns.current.id)+'.png'})
 }
+// A burst weapon fires exactly three rounds per click, however long the trigger is held.
+await p.keyboard.press('Digit7')
+await p.waitForFunction(()=>debugGame().guns.current.burst===3&&!debugGame().guns.swap)
+const burst=()=>p.evaluate(()=>[debugGame().shots,debugGame().guns.ammo[debugGame().guns.slot]])
+const [shots,ammo]=await burst()
+await p.mouse.down();await p.waitForTimeout(500);await p.mouse.up()
+await p.waitForTimeout(300)
+assert.deepEqual(await burst(),[shots+3,ammo-3])
+await p.mouse.down();await p.mouse.up()
+await p.waitForTimeout(500)
+assert.deepEqual(await burst(),[shots+6,ammo-6])
 await p.evaluate(()=>{const g=debugGame();g.enemies.push(g.director.spawn(g.player.x,g.player.z-1,'Walker'));g.player.health=10})
 await p.getByText('You died').waitFor()
 await p.screenshot({path:'test-results/end.png'})
