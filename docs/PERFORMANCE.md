@@ -142,7 +142,7 @@ Measured on the "before" build with 100 zombies at High.
 
 Implemented in src/render and the `settings()` function in src/main.ts:
 
-* **Actor frustum culling.** `View.draw` builds the camera frustum once per frame. Each actor is tested with a sphere at 0.9 x scale height, radius 2.2 x scale, which covers attacks and corpses. Off-screen actors are detached from the scene. That skips matrix updates, skeleton updates, bone texture uploads, draw calls and mixer updates for them. When an actor becomes visible again, its mixer advances by the elapsed time, so loops continue and death clips land clamped. Pooled actors with no enemy are detached too.
+* **Actor frustum culling.** `View.draw` builds the camera frustum once per frame. Each actor is tested with a sphere at 0.9 x scale height, radius 2.2 x scale, which covers attacks and corpses. Off-screen actors are detached from the scene. That skips matrix updates, skeleton updates, bone texture uploads, draw calls and mixer updates for them. When an actor becomes visible again, its mixer advances by the elapsed time, so loops continue and death clips land clamped. Actors are keyed by their `Enemy` object, not by list index. When an enemy leaves the list, its actor is detached and kept in a spare pool for the next new enemy. (Index binding moved every later zombie to another actor whenever a corpse was removed, which restarted death clips and walk cycles.)
 * **One attached variant per actor.** The unused variant meshes are kept in a map and swapped in only when the type or LOD changes. Per-actor scene graph size drops from about 53 nodes to about 26.
 * **Presets.** `View.preset(quality)` replaces the old pixel-ratio-only setting:
 
@@ -154,16 +154,16 @@ Implemented in src/render and the `settings()` function in src/main.ts:
   | Full-rate animation within | 12 m | 22 m | 34 m |
   | Animation interval beyond that | 0.1 s | 0.07 s | 0.033 s |
 
-  Medium keeps the previous LOD and animation thresholds. Switching presets in Settings at runtime disposes and recreates the shadow map and re-renders it once. Shader variants for shadow on and off are compiled the first time each is used. At 100 zombies after the change, uncapped results were Low 290 FPS (2.8 ms GPU), Medium 182 FPS (4.3 ms) and High 182 FPS (4.7 ms). At these frame times much of each frame is fixed overhead, which hides Medium's lower GPU cost. An earlier on-battery check at 100 zombies separated the presets more clearly: Low 329, Medium 213 and High 160 FPS.
+  Medium keeps the previous LOD and animation thresholds. Switching presets in Settings at runtime disposes and recreates the shadow map and re-renders it once. Shadows on and off need different shader variants, so every preset change pre-compiles them (see "Shader pre-warm" below). At 100 zombies after the change, uncapped results were Low 290 FPS (2.8 ms GPU), Medium 182 FPS (4.3 ms) and High 182 FPS (4.7 ms). At these frame times much of each frame is fixed overhead, which hides Medium's lower GPU cost. An earlier on-battery check at 100 zombies separated the presets more clearly: Low 329, Medium 213 and High 160 FPS.
 
 Considered and not done:
 
 * **Spatial chunks for the instanced city**, to frustum-cull buildings. City vertex work is only about 0.8 ms (see above), and chunking would multiply draw calls.
 * **A shorter draw distance or far plane.** The city is a few large instanced meshes, so a nearer far plane only clips triangles that are still vertex-shaded. Exponential fog already hides geometry beyond about 80 m.
 * **AI and navigation scheduling changes.** Measured at about 0.5 ms per capped frame at 200 zombies, about 3 % of the frame budget. Changing them would risk navigation regressions for no visible gain, so `src/sim/ai.ts` is unchanged.
-* **Dynamic zombie shadows.** The blob decal stays. A real shadow pass per frame would add a depth render of every skinned zombie.
+* **Dynamic zombie shadows.** The blob decal stays. A real shadow pass per frame would add a depth render of every skinned zombie. Zombies do *receive* the static sun shadow (see below).
 * **GPU skinning instancing (baked animation textures) and merging the eye primitive.** These would reduce draws from 2 to 1 per zombie at most. They need asset pipeline and shader changes, which is out of scope for this pass.
-* **Instancing the particle pool.** Effects are already a fixed 120-mesh pool. The benchmark does not fire weapons, so any gain would be unmeasured.
+* **Instancing the particle pool.** Later done by the realism pass: all particles are now one `Points` draw (see below).
 
 ## Known limits and unmeasured items
 
@@ -186,7 +186,7 @@ Considered and not done:
   * one instanced decal draw of at most 128 quads, hidden until the first decal;
   * one dust/ash mote `Points` draw of 150/450/900 points, animated on the GPU with no per-frame CPU work.
   
-  When idle this adds one draw call (the motes); during combat it adds two more. The old effect pool used one draw call per live particle (up to 120), so sustained fire now issues about 35 fewer draw calls (about 168 → 133). Per-frame work allocates nothing.
+  When idle this adds one draw call (the motes); during combat it adds two more. The old effect pool used one draw call per live particle (up to 120), so sustained fire now issues about 35 fewer draw calls (about 168 → 133). Per-frame effect code creates no objects (see "Per-frame allocations" below). A new run clears particles and decals: `View.draw` calls `Effects.reset()` when it is handed a different `Game` object. Pause, shop and end screens draw the same `Game`, so their marks stay.
 * **No post-processing pass.** GTAO from three/addons (EffectComposer + GTAOPass at full resolution) was measured at High/100, uncapped: 176 and 174 FPS without it, 68.5 and 70.1 FPS with it. That is about +8.8 ms per frame, because it re-renders the scene, including every skinned zombie, for normals. It is not shipped on any preset. The contact darkening already painted into the road texture under buildings and props stays.
 
 ### Method
@@ -219,3 +219,62 @@ In-page attribution on the final build, at Medium/100 with three alternating cyc
 * Under sustained fire: all effect layers on ≈ 4.24 ms; with particles, decals, motes, muzzle light and flash all hidden ≈ 4.26 ms.
 
 On the stock bench, Medium/100 stays within the ~10 % budget in every set. Under sustained full-auto fire into 100 zombies, the cross-build gap is larger: about +0.5–0.8 ms GPU and −12 to −17 % FPS. That gap is not attributed. Hiding every new effect layer in-page changes nothing measurable. The likeliest cause is the per-pixel tone and fog overhead under heavier fill, as staggered zombies bunch up in front of the camera. Machine noise cannot be ruled out. Normal waves peak at 31 zombies.
+
+## Render review: shade, first-use hitches, allocations
+
+Same laptop, AC power, Chrome 159, against the Vite dev server (unbundled modules, so absolute times are higher than with the preview builds above).
+
+### Zombies and the gun receive the sun shadow
+
+Zombie skinned meshes and the viewmodel now set `receiveShadow`. Before, a zombie standing in a building's shadow was lit as if in full sun. Zombies still do not cast sun shadows: the sun shadow map is rendered once per preset, so moving casters cannot be in it, and the blob decal stays. Low has no shadow map, so its shaders sample nothing.
+
+Cost, from `node tests/bench.mjs presets=1,2 counts=50,100 seconds=6 uncapped=1`, three interleaved pairs, receiveShadow on vs off, means:
+
+| Preset | Zombies | Avg FPS on / off | Change | GPU ms on / off |
+| --- | ---: | ---: | ---: | ---: |
+| Medium | 50 | 236.8 / 241.0 | −1.7 % | 3.56 / 3.47 |
+| Medium | 100 | 213.3 / 219.7 | −2.9 % | 3.97 / 3.83 |
+| High | 50 | 183.0 / 190.5 | −3.9 % | 4.57 / 4.39 |
+| High | 100 | 162.0 / 172.2 | −5.9 % | 5.15 / 4.87 |
+
+The paired changes at Medium/100 were −1.0, −3.6 and −4.2 %. That is under the 5 % budget, so it ships on Medium and High. The last "off" run was faster in every row, which inflates the High gap. The paired median at High/100 is −5.1 %.
+
+### Shader pre-warm
+
+three.js keys each shader program on the scene's light count and shadow state as well as on the material. Two things compiled programs during play:
+
+1. The particle, decal and muzzle-flash programs were first needed on the first shot.
+2. The title screen hid the whole viewmodel, and with it the muzzle `PointLight`. Starting a run added the light back, so every visible lit material compiled a second variant on the first game frame. Sniper scope-in hid the light again.
+
+The viewmodel now hides the weapon meshes and keeps the light, at intensity 0 unless firing, so the title, play and the scope share one light state. `View.warm()` runs after every preset. It calls `renderer.compile` on the scene (hidden effects and all eight weapons included), the zombie source scene (all ten variants) and the supplies scene, then uploads the effect atlas and flash canvas textures. Existing programs are only looked up. New ones link in the background (`KHR_parallel_shader_compile`).
+
+CPU time in `view.draw`, Medium, fresh browser per run (cold GPU shader cache). Before: 4 runs. After: 6 runs; the machine was busier during the first 4:
+
+| | Before | After |
+| --- | --- | --- |
+| First game frame | 752–784 ms, 6 programs compiled | 4.6–20 ms, none |
+| First-shot frame | 79–85 ms, 3 programs compiled | 3.0–8.4 ms, none |
+| Programs after the first shot | 19 | 14 |
+
+A normal frame took 0.6–2.0 ms across these runs. The first shot still costs 2–6 ms more than a normal frame. About 3 ms of that is three.js reading each program's info logs on first use (`debug.checkShaderErrors`). The rest is first-run JS and buffer setup. Load to the first menu frame was 1.81–2.37 s with `warm()` and 2.24–2.37 s without it (5 cold runs each), so pre-warming adds no measurable load time. A preset change in Settings still compiles on the next frame, which is drawn behind the menu.
+
+### Per-frame allocations
+
+Removed from per-frame render code:
+
+* a `new Map` for item pool counts (each pool now carries its count);
+* two `getObjectByName` searches and two string concatenations in `Viewmodel.update` (mag and slide nodes are cached per weapon);
+* an `e.model + '_LOD1'` string per distant zombie in `Actor.update`;
+* `Math.hypot` per visible zombie (V8 allocates its argument list);
+* a for-of over the enemy list in `View.draw`, which V8 did not optimise away and which allocated an iterator result per enemy.
+
+Measured with Chrome's sampling heap profiler (32-byte interval, collected objects included) over 1,500 back-to-back `view.draw` calls, with 40 walkers and two supplies in view:
+
+| Self bytes per draw | Before | After (2 runs) |
+| --- | ---: | ---: |
+| `View.draw` | 1,543 | 1,388–1,422 |
+| `Math.hypot` called from it | 489 | 0 |
+| `Actor.update` and `Viewmodel.update` | 1,483 | 894–1,612 |
+| `Effects.step` | 38 | 35–37 |
+
+The bytes left in our functions are not objects that this code creates. They vary between identical runs with V8's optimisation tier, which probably means boxed floating-point numbers. three.js allocates over 110 KB per draw in the same scene, which was not changed: about 47 KB in the animation mixer, 37 KB in uniform caches (`setValueM4`, `setValueM3`), 12 KB joining bone-texture cache keys, and the rest in render-list sorting. The young-generation GC collects all of it.

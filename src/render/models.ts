@@ -15,6 +15,7 @@ import type {Game} from '../sim/game'
 
 export const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 export type Detail={lod:number,near:number,rate:number}
+const far:Record<string,string>={}
 export class Actor {
   root:T.Object3D
   carrier:T.Object3D
@@ -24,13 +25,17 @@ export class Actor {
   action?:T.AnimationAction
   head:T.Object3D
   last=-1
-  id=-1
+  enemy?:Enemy
+  frame=0
+  // Flags set on the source carry into every clone, and View.warm compiles the same shader variant.
+  static prepare(source:GLTF){
+    source.scene.traverse(o=>{if(o instanceof T.SkinnedMesh){o.frustumCulled=false;o.receiveShadow=true}})
+  }
   constructor(readonly source:GLTF){
     this.root=clone(source.scene)
     this.root.add(shadow.clone())
     this.mixer=new T.AnimationMixer(this.root)
     this.head=this.root.getObjectByName('Head')!
-    this.root.traverse(o=>{if(o instanceof T.SkinnedMesh)o.frustumCulled=false})
     // Only the active variant stays attached, so the other nine skip matrix and skeleton updates.
     this.carrier=this.root.getObjectByName('Carrier')!
     for(const m of [...this.carrier.children])if(!('isBone' in m)){this.meshes.set(m.name,m);m.removeFromParent()}
@@ -40,14 +45,14 @@ export class Actor {
     r.position.set(e.x,0,e.z)
     r.rotation.y=e.yaw
     r.scale.setScalar(e.scale)
-    const model=e.model+(d>detail.lod?'_LOD1':'')
+    const model=d>detail.lod?far[e.model]??=e.model+'_LOD1':e.model
     if(model!==this.model){
       this.meshes.get(this.model)?.removeFromParent()
       this.carrier.add(this.meshes.get(model)!);this.model=model
     }
-    const changed=this.id!==e.id||time<this.last
+    const changed=this.enemy!==e||time<this.last
     if(changed){
-      this.mixer.stopAllAction();this.id=e.id;this.action=undefined
+      this.mixer.stopAllAction();this.enemy=e;this.action=undefined
     }
     const dt=changed?0:time-this.last
     if(d>detail.near&&dt<detail.rate&&this.action)return
@@ -72,10 +77,13 @@ export class Viewmodel {
   root:T.Group
   flash:T.Sprite
   light=new T.PointLight(0xff982b,0,7)
+  parts=new Map<string,{mag:T.Object3D,bolt:T.Object3D}>()
   shots=0
   until=0
   constructor(source:GLTF){
-    this.root=source.scene
+    const root=this.root=source.scene
+    for(const m of root.children)this.parts.set(m.name,{mag:root.getObjectByName(m.name+'_mag')!,bolt:root.getObjectByName(m.name+'_slide')!})
+    root.traverse(o=>o.receiveShadow=true)
     const canvas=document.createElement('canvas')
     canvas.width=canvas.height=128
     const ctx=canvas.getContext('2d')!
@@ -88,15 +96,15 @@ export class Viewmodel {
     this.flash.scale.setScalar(.28)
     this.root.add(this.flash,this.light)
   }
-  update(g:Game){
+  // Hides the weapon, not the root: the muzzle light stays in the scene so lit shaders keep one variant.
+  update(g:Game,menu:boolean){
     const a=g.guns,w=a.current,t=g.time,bob=g.player.moving?.009:.002,hip=1-a.aim
     const lift=Math.sin(Math.PI*a.reload/w.reload)
-    const root=this.root
-    for(const m of root.children)m.visible=m.name===w.id
-    root.visible=!(a.aim>.88&&w.id==='sniper')
+    const root=this.root,hide=menu||a.aim>.88&&w.id==='sniper'
+    for(const m of root.children)m.visible=!hide&&m.name===w.id
     root.position.set((.144+bob*Math.sin(t*8))*hip,-.213*hip-(w.sight+.011)*a.aim+bob*Math.cos(t*16)*hip-lift*.05-a.swap,-.405+a.kick+lift*.08)
     root.rotation.set(a.kick*1.55+.045*hip+lift*.42,.075*hip-lift*.32,-.05*hip+lift*.74)
-    const mag=root.getObjectByName(w.id+'_mag')!,bolt=root.getObjectByName(w.id+'_slide')!
+    const {mag,bolt}=this.parts.get(w.id)!
     mag.userData.home??=mag.position.y
     bolt.userData.home??=bolt.position.z
     mag.position.y=mag.userData.home-lift**4*.33
@@ -106,7 +114,7 @@ export class Viewmodel {
       this.flash.material.rotation=Math.random()*7;this.flash.scale.setScalar((w.pellets>1?.36:.24)+Math.random()*.08)
     }
     this.light.visible=true
-    this.flash.visible=t<this.until&&!!g.shots
+    this.flash.visible=!hide&&t<this.until&&!!g.shots
     this.flash.position.set(0,.075,-w.muzzle-.038)
     this.light.position.copy(this.flash.position);this.light.intensity=this.flash.visible?7:0
   }

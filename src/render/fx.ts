@@ -178,6 +178,13 @@ export class Effects {
     geo.setDrawRange(0,this.limit);(geo.attributes.shape.array as Float32Array).fill(0);geo.attributes.shape.needsUpdate=true
     this.life.fill(0);this.cursor=0
   }
+  // New run: drop live particles and every decal.
+  reset(){
+    const shape=this.points.geometry.attributes.shape
+    ;(shape.array as Float32Array).fill(0);shape.needsUpdate=true
+    this.life.fill(0);this.cursor=this.live=this.marks=this.decals.count=0
+    this.points.visible=this.decals.visible=false
+  }
   emit(kind:number,x:number,y:number,z:number,vx:number,vy:number,vz:number,size=1){
     const i=this.cursor++%this.limit,p=this.points.geometry.attributes.position.array as Float32Array
     this.kind[i]=kind;this.age[i]=0;this.life[i]=looks[kind][9]*(.75+rand()*.5);this.scale[i]=size
