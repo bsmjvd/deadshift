@@ -6,7 +6,7 @@ import {wallDistance} from './world'
 import {Arsenal,weapons} from './weapons'
 import {Enemy,type Kind} from './enemy'
 
-export type Impact={x:number,y:number,z:number,blood:boolean}
+export type Impact={x:number,y:number,z:number,blood:boolean,head?:boolean}
 export class Game {
   player=new Player()
   guns=new Arsenal()
@@ -72,7 +72,7 @@ export class Game {
         this.sound('death',0,t)
       }
     }
-    this.impacts.push({x:p.x+dir.x*t,y:p.eye+t*slope,z:p.z+dir.z*t,blood:!!target})
+    this.impacts.push({x:p.x+dir.x*t,y:p.eye+t*slope,z:p.z+dir.z*t,blood:!!target,head})
   }
   fire(){
     const p=this.player,a=this.guns,w=a.current

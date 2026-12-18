@@ -71,7 +71,7 @@ export class Actor {
 export class Viewmodel {
   root:T.Group
   flash:T.Sprite
-  light=new T.PointLight(0xff982b,0,4)
+  light=new T.PointLight(0xff982b,0,7)
   shots=0
   until=0
   constructor(source:GLTF){
@@ -101,10 +101,13 @@ export class Viewmodel {
     bolt.userData.home??=bolt.position.z
     mag.position.y=mag.userData.home-lift**4*.33
     bolt.position.z=bolt.userData.home+Math.min(.043,a.kick)
-    if(g.shots!==this.shots){this.until=g.shots?t+.05:0;this.shots=g.shots}
+    if(g.shots!==this.shots){
+      this.until=g.shots?t+.05:0;this.shots=g.shots
+      this.flash.material.rotation=Math.random()*7;this.flash.scale.setScalar((w.pellets>1?.36:.24)+Math.random()*.08)
+    }
     this.light.visible=true
     this.flash.visible=t<this.until&&!!g.shots
     this.flash.position.set(0,.075,-w.muzzle-.038)
-    this.light.position.copy(this.flash.position);this.light.intensity=this.flash.visible?2:0
+    this.light.position.copy(this.flash.position);this.light.intensity=this.flash.visible?7:0
   }
 }

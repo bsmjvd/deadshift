@@ -93,10 +93,39 @@ export function buildCity(scene:T.Scene,bundles:GLTF[]){
   scene.add(new T.LineSegments(geo,new T.LineBasicMaterial({color:0x211925})))
 }
 
+// Visible sun disc. Fog, sky and dust brighten toward it.
+export const glow=new T.Vector3(-.055,.235,-1).normalize()
+const haze=`vec3 haze(vec3 d){
+  float s=max(dot(d,vec3(${glow.toArray().map(n=>n.toFixed(4))})),0.);
+  return mix(vec3(.34,.31,.36),vec3(1.,.5,.24),s*s*s)+vec3(1.,.6,.3)*pow(s,48.);
+}\n`
+// Exp2 distance fog plus ground haze thinning with height, tinted toward the sun. fog.color scales it.
+Object.assign(T.ShaderChunk,{
+  fog_pars_vertex:'#ifdef USE_FOG\nvarying vec3 vFogWorld;varying float vFogBand;\n#endif\n',
+  // vFogBand: mean haze density along the view ray, from camera height to the vertex.
+  fog_vertex:`#ifdef USE_FOG
+  vFogWorld=transpose(mat3(viewMatrix))*mvPosition.xyz;
+  float fogY=vFogWorld.y,fogBase=exp(-.24*max(cameraPosition.y,0.));
+  vFogBand=abs(fogY)>.01?fogBase*(1.-exp(-.24*fogY))/(.24*fogY):fogBase;
+  #endif\n`,
+  fog_pars_fragment:'#ifdef USE_FOG\nuniform vec3 fogColor;uniform float fogDensity;varying vec3 vFogWorld;varying float vFogBand;\n'+haze+'#endif\n',
+  fog_fragment:`#ifdef USE_FOG
+  float fogDist=length(vFogWorld);
+  float fogFactor=1.-exp(-fogDensity*fogDensity*fogDist*fogDist-.011*fogDist*vFogBand);
+  gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor*haze(vFogWorld/fogDist),fogFactor);
+  #endif\n`,
+  // Narkowicz ACES fit (no gamut matrices, it runs on every fragment), then slight desaturation, cool shadows and warm highlights.
+  tonemapping_pars_fragment:T.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }',`vec3 CustomToneMapping(vec3 c){
+    c*=toneMappingExposure*.78;c=saturate(c*(2.51*c+.03)/(c*(2.43*c+.59)+.14));float l=dot(c,vec3(.2126,.7152,.0722));
+    return mix(vec3(l),c,.8)*mix(vec3(.88,.96,1.07),vec3(1.04,1.,.93),smoothstep(0.,.45,l))+vec3(.006,.007,.01);
+  }`)
+})
+
 export function lightCity(scene:T.Scene,renderer:T.WebGLRenderer){
-  scene.fog=new T.FogExp2(0xffb680,.0235)
-  scene.add(new T.HemisphereLight(0xfff3ec,0x787792,1.68))
-  const sun=new T.DirectionalLight(0xffc582,3.1)
+  scene.fog=new T.FogExp2(0xffffff,.019)
+  renderer.toneMapping=T.CustomToneMapping;renderer.toneMappingExposure=1.15
+  scene.add(new T.HemisphereLight(0xbcc4da,0x6a5a52,1.85))
+  const sun=new T.DirectionalLight(0xffb46e,3.7)
   sun.position.set(-16,32,-45)
   sun.castShadow=true
   Object.assign(sun.shadow.camera,{left:-57,right:57,top:54,bottom:-54,near:.1,far:150})
@@ -111,15 +140,17 @@ export function lightCity(scene:T.Scene,renderer:T.WebGLRenderer){
     fragmentShader:`varying vec3 v;
     float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.54);}
     float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
+    ${haze}
     void main(){
       vec3 d=normalize(v);float y=max(0.,d.y);
       float dist=length(d-normalize(vec3(-.055,.235,-1.)));
       vec2 p=d.xz/(y+.08)*vec2(1.7,4.);
       float n=noise(p)*.55+noise(p*2.1)*.26+noise(p*4.3)*.13+noise(p*8.6)*.06;
-      vec3 sky=mix(vec3(1.,.50,.21),vec3(.092,.19,.27),smoothstep(.01,.78,y));
-      sky=mix(sky,vec3(.38,.295,.29),smoothstep(.47,.8,n)*smoothstep(0.,.34,y));
-      sky+=vec3(1.,.54,.16)*exp(-dist*4.)+vec3(1.,.83,.59)*exp(-dist*12.)+vec3(1.)*(1.-smoothstep(.048,.052,dist));
+      vec3 sky=mix(haze(d),vec3(.05,.085,.14),smoothstep(.03,.7,y));
+      sky=mix(sky,mix(vec3(.2,.15,.16),vec3(.75,.42,.26),exp(-dist*2.5)),smoothstep(.47,.8,n)*smoothstep(0.,.3,y)*.85);
+      sky+=vec3(1.,.54,.2)*exp(-dist*5.)*.6+vec3(1.,.8,.55)*exp(-dist*14.)+vec3(3.)*(1.-smoothstep(.046,.052,dist));
       gl_FragColor=vec4(sky,1.);
+      #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`
   }))

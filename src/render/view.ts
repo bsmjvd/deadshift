@@ -19,7 +19,7 @@ export class View {
   sun:T.DirectionalLight
   actors:Actor[]=[]
   items=new Map<string,T.Object3D[]>()
-  fx=new Effects(this.scene)
+  fx=new Effects(this.scene,this.camera,this.renderer)
   gun:Viewmodel
   detail:Detail=presets[1].detail
   frustum=new T.Frustum()
@@ -40,7 +40,10 @@ export class View {
     const p=presets[quality],scale=[.62,.85,Math.min(devicePixelRatio,1.5)][quality],shadow=this.sun.shadow
     if(this.renderer.getPixelRatio()!==scale)this.renderer.setPixelRatio(scale)
     this.detail=p.detail
+    this.fx.quality(quality)
     this.sun.castShadow=p.shadow>0
+    // A wider PCF disk softens edges but misses the texture cache more, so only High gets it.
+    shadow.radius=quality>1?1.6:1
     if(p.shadow&&shadow.mapSize.x!==p.shadow){shadow.map?.dispose();shadow.map=null;shadow.mapSize.setScalar(p.shadow)}
     shadow.needsUpdate=true
   }
@@ -79,7 +82,7 @@ export class View {
     }
     this.gun.update(g)
     if(menu)this.gun.root.visible=false
-    this.fx.step(g,dt)
+    this.fx.step(g,dt,this.gun.flash)
     this.renderer.render(this.scene,this.camera)
   }
 }

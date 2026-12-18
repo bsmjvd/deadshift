@@ -173,3 +173,49 @@ Considered and not done:
 * The benchmark does not fire weapons, spawn the boss, or include the HUD in CPU ms (it does in FPS). Particle, hit-test, audio-voice and acid-projectile costs in heavy combat are not measured. Normal waves never exceed 31 zombies in total (wave 9), so 50–200 is a stress range.
 * `performance.memory` reports the JS heap only, and it is Chrome-only. GPU memory was not measured. Heap varies by ±10 MB between runs because of GC timing. No leak trend appeared across the sweeps.
 * Some 1% low outliers remain in individual runs, for example before-build High/20 capped (6) and Medium/150 in the throttled run. Their cause was not isolated. Candidates are GC and power-state changes.
+
+## Realism pass: lighting, atmosphere and combat effects
+
+### What it adds to each frame
+
+* **Tone mapping and grade.** CustomToneMapping is applied in every material's fragment shader, with no extra pass. It uses the per-channel Narkowicz ACES fit, then a mild desaturation and a cool-shadow/warm-highlight split. three's matrix ACES was tried first. In-page toggles put it at about 0.4–0.6 ms of GPU at Medium/100, so it was replaced. The final curve measured about 0.1 ms.
+* **Fog.** The three fog chunks are replaced. Exp2 distance fog is combined with ground haze that thins with height. The height integral is computed per vertex, and the haze colour depends on direction to the sun, per fragment. About 0.1 ms at Medium/100.
+* **Shadows.** The sun's PCF radius is 1.6 on High and 1 on Low and Medium. The tap count is unchanged, but the wider disk measured about 0.3 ms at Medium/100 through texture-cache misses, so it is High only.
+* **Effects** (src/render/fx.ts). There are three fixed pools:
+  * one `Points` draw for all particles, capped at 160/320/480 (Low/Medium/High), with 0.5/0.8/1.0 of each burst;
+  * one instanced decal draw of at most 128 quads, hidden until the first decal;
+  * one dust/ash mote `Points` draw of 150/450/900 points, animated on the GPU with no per-frame CPU work.
+  
+  When idle this adds one draw call (the motes); during combat it adds two more. The old effect pool used one draw call per live particle (up to 120), so sustained fire now issues about 35 fewer draw calls (about 168 → 133). Per-frame work allocates nothing.
+* **No post-processing pass.** GTAO from three/addons (EffectComposer + GTAOPass at full resolution) was measured at High/100, uncapped: 176 and 174 FPS without it, 68.5 and 70.1 FPS with it. That is about +8.8 ms per frame, because it re-renders the scene, including every skinned zombie, for normals. It is not shipped on any preset. The contact darkening already painted into the road texture under buildings and props stays.
+
+### Method
+
+"Before" is a snapshot of HEAD `d37fda5`. "After" is the same tree plus src/render/{city,fx,models,view}.ts and src/sim/game.ts. Both are built with `NODE_ENV=development vite build --mode development` and served by `vite preview`. Runs alternate after, before, after, … with `node tests/bench.mjs <url> presets=… counts=50,100 seconds=6 uncapped=1`.
+
+The stock bench never fires, so a sustained-fire variant was also run. It is the same harness with the Viper SMG firing every tick, pitch −0.04 so misses hit the road, and zombie health pinned so all 100 stay alive.
+
+Measurement conditions were poor. The machine was shared with other agents' work: a background Blender asset build, several Next/Vite dev servers and about 30 Chrome processes. The same build at Medium/100 ranged from 149 to 243 FPS across runs. The earlier build was measured on AC power. The final build was measured on battery at 78 → 70 %, above the Energy Saver threshold; uncapped mode does not use rAF. Treat single rows as ±10 %. In-page A/B toggles, where layers are switched inside one page and session, were used to attribute cost.
+
+### Results, final build (battery, uncapped, medians of interleaved runs)
+
+| Case | Runs per build | Avg FPS before → after | Median paired change | GPU ms | CPU ms | Draw calls |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Medium/100, stock bench | 6 | 215.2 → 199.7 | −6.8 % | 3.77 → 4.14 | 1.62 → 1.59 | 128 → 129 |
+| Low/50 | 2 | 409.4 → 394.3 | −3.4 % | 1.90 → 1.96 | 0.57 → 0.65 | 86 → 87 |
+| Low/100 | 2 | 363.6 → 339.3 | −6.4 % | 2.14 → 2.31 | 0.96 → 1.20 | 132 → 130 |
+| Medium/50 | 2 | 249.3 → 236.8 | −4.9 % | 3.30 → 3.44 | 0.85 → 0.86 | 85 → 87 |
+| Medium/100 | 2 | 243.1 → 234.7 | −3.4 % | 3.35 → 3.44 | 1.71 → 2.02 | 132 → 132 |
+| High/50 | 2 | 212.8 → 195.8 | −8.0 % | 3.86 → 4.22 | 1.07 → 1.42 | 86 → 88 |
+| High/100 | 2 | 178.3 → 178.6 | +1.4 % | 4.54 → 4.48 | 2.41 → 2.65 | 134 → 134 |
+| Medium/100, sustained SMG fire | 2 | 220.1 → 182.4 | −17.1 % | 3.71 → 4.52 | 1.48 → 1.50 | 165 → 131 |
+
+On AC power, the earlier build (matrix ACES, radius 1.6 on every preset) gave these results:
+* Medium/100 stock bench, 10 interleaved pairs: 231.7 → 207.3 FPS, median paired change −5.7 %, GPU 3.72 → 4.18 ms.
+* Sustained fire, 4 pairs: 211.1 → 186.3 FPS, −15.3 %, GPU 3.95 → 4.48 ms.
+
+In-page attribution on the final build, at Medium/100 with three alternating cycles:
+* Without fire: everything off (no tone mapping, no fog) ≈ 3.85 ms; tone mapping off ≈ 3.96 ms; everything on ≈ 4.0–4.1 ms.
+* Under sustained fire: all effect layers on ≈ 4.24 ms; with particles, decals, motes, muzzle light and flash all hidden ≈ 4.26 ms.
+
+On the stock bench, Medium/100 stays within the ~10 % budget in every set. Under sustained full-auto fire into 100 zombies, the cross-build gap is larger: about +0.5–0.8 ms GPU and −12 to −17 % FPS. That gap is not attributed. Hiding every new effect layer in-page changes nothing measurable. The likeliest cause is the per-pixel tone and fog overhead under heavier fill, as staggered zombies bunch up in front of the camera. Machine noise cannot be ruled out. Normal waves peak at 31 zombies.
