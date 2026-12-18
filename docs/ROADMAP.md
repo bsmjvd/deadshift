@@ -7,11 +7,11 @@
 6. Polish, performance and QA
 
 ## Completed
-All six checkpoints are done and committed. `npm test` runs the four suites (play, settings, waves, routes) against the dev server on port 5183.
+All six checkpoints are done and committed. `npm test` runs the original four suites (play, settings, waves, routes) plus seven Phase-7 regressions (outcome, cover, cadence, pickups, playthrough, rewards, aim) against the dev server on port 5183.
 
 Prototype verified in Chrome with Playwright including mouse input, kills, death and restart. Its graybox art has since been replaced by the Blender assets.
 Combat verified with Chrome headshot, reload, switching and animated death. Blender previews and five in-game views reviewed.
-Survival verified by accelerated Chrome run with unlimited precision shots (186 kills), boss volley, armor, normal combat and in-game variant review. Bulkier backs may settle slightly into the ground on death.
+Survival verified by accelerated Chrome run with unlimited precision shots (186 kills; director check only, not a balance proof), boss volley, armor, normal combat and in-game variant review. Bulkier backs may settle slightly into the ground on death.
 City assembled and reviewed with a 1,100-route navigation sample and both Chrome scenarios passing.
 Menus, HUD, shop, upgrades, loadout, difficulty, rebinding and local saves added. Chrome verified menu start, locked slots, SMG purchase, death stats, restart and record persisting after reload.
 Polish part 1: city ambience, music, wave and boss audio; off-screen zombie culling, single attached variant and three graphics presets. Benchmarks in PERFORMANCE.md (integrated GPU only). Settings, rebinding and persistence verified in Chrome.
@@ -20,16 +20,16 @@ Review pass: an independent review found 14 defects, all fixed. Crouch moved to 
 
 ## Known issues
 - Performance is measured only on an Intel integrated GPU (see PERFORMANCE.md). 60 FPS at 1080p on the GTX 1660 / RX 5600 baseline is unverified.
-- Only Chrome is tested. Firefox's `requestPointerLock` returns no promise, so the "click again" hint never appears there.
+- Chrome and Edge pass the production release smoke; Firefox is unavailable on this machine (its `requestPointerLock` returns no promise, so the "click again" hint would never appear there).
 - Saves from before the crouch change keep Ctrl for crouch. Restore defaults under Controls moves it to C.
-- The boss bounty ($1500) arrives on the final wave, so it can't be spent.
+- The Boss cash bounty was replaced by the Brute Down mark (7G); the mark stays display-only until 8C gives it a usable finish.
 - The audio mix has only been checked with level meters, not by ear.
 - Zombie close-ups show a jaw seam, slab ears after LOD and helmet-like hair. The bake can leave small dark spots on tight curves.
 - The revolver cylinder drops straight down on reload instead of swinging out. The burst rifle's red dot has no glass.
 - Wall decals sit 9 cm proud of building fronts and can look detached at grazing angles.
 
 ## Pending work
-- Benchmark on baseline-class discrete GPU hardware, and test Firefox and Edge.
+- Benchmark on baseline-class discrete GPU hardware, and test Firefox.
 - Weapons 9–12 and an optional weapon wheel, toward the 8–12 target.
 - More special infected and bosses.
 - A dynamic day/night cycle: the fog shader bakes the sun direction and needs it as a live parameter first.
@@ -38,3 +38,12 @@ Review pass: an independent review found 14 defects, all fixed. Crouch moved to 
 ## DeepSeek V4.1 Flash pass
 - 00A Checkout: build passes; `npm test` four suites pass on the reference checkout (dev server needs `NODE_ENV=development` because the host env sets `NODE_ENV=production`). Blender 4.5.18 confirmed.
 - 00B Baseline: `tests/capture.mjs` captures 18 fixed scenes at 1366×768 and 1920×1080 with High preset, repeatably (see `test-results/capture-baseline/manifest.json`). Baseline benchmarks saved to `test-results/bench-baseline.json` (capped 60 FPS Low/Medium/High at 20–100 zombies; integrated Intel GPU) and `test-results/bench-baseline-throughput.json` (247 FPS/20 and 205 FPS/100 uncapped Medium). Largest visual gaps: crude infected close-ups, blocky flat-color weapons, repetitive street kit and featureless horizon.
+- 7A Death wins a tie: wave-10 lethal acid tie changed `[0, true, 10, 315]` → `[0, false, 9, 0]`; overlapping medkit both orders and lethal melee cannot revive; living control wins once. `tests/outcome.mjs` pass.
+- 7B Cover: `wallDistance` intersects X/Z/height in the same ray parameter (descending roof entry); reference sedan shot blocked at 2.22 m roof entry with target HP unchanged, clear high shot still hits. `tests/cover.mjs` 12/12.
+- 7C Aim measurement: skinned-eye instrument reproduced 58 head / 34 body / 3 miss in 95 ticks on Medium; seeded eye overlays at ticks 1/48/95. `tests/aim.mjs`.
+- 7D Animated heads: bounded head sphere (0.14×scale, Head bone pose numbers) + torso cylinder; eye rays 95/95 head, 95/95 chest body, 190/190 ±0.7 m lateral miss, LOD1 20/20, reuse/lined/cover/fallbacks pass; `play.mjs` now aims a real mouse shot at the visible eye glow. `tests/aim.mjs` 11/11.
+- 7E Fire rates: cadence carries fractional remainder while continuous and clears overdue on release/empty/swap/reload; AR-6 617.8, Viper 869.0, Hammer 720.0 RPM (was 600/720/600); TR-3 900 intra-burst with separate 0.2 s recovery; 30/60/120 Hz identical. `tests/cadence.mjs` 23/23.
+- 7F Supplies: Ammo crates refill owned weapons only and stay untouched (no cue/message) when no owned deficit; caps, expiry, health/armor caps preserved. `tests/pickups.mjs` 28/28.
+- 7G Boss mark: Boss bounty 1500→0; permanent Brute Down mark on victory results and home record from classic best-wave record; prior best=10 qualifies, repeated wins do not duplicate, death after boss kill fails. `tests/rewards.mjs` 21/21.
+- 7H Economy: input-driven bot (not human play) clears all ten Survivor waves with AR-6 and K9 Pistol starters: 189 kills each, 375.18 s / $9,680 and 370.42 s / $9,460, zero forbidden state writes, real 14 s breaks; seeded runs reproducible. `tests/playthrough.mjs` pass.
+- 7I Regression checkpoint: seven Phase-7 tests wired into `npm test` alongside the original four; docs updated; production preview smoke and regular first wave verified; clean recovery commit before art work.
