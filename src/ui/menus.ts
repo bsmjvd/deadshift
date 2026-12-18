@@ -1,4 +1,4 @@
-import {profile,available,unlockAt,save,offers,defaults} from '../sim/progression'
+import {profile,available,cleared,unlockAt,save,offers,defaults} from '../sim/progression'
 import {difficulties} from '../sim/waves'
 import {weapons} from '../sim/weapons'
 import type {Game} from '../sim/game'
@@ -72,7 +72,7 @@ export class Menus{
       menu.innerHTML=`<section class="splash"><h1><img alt="Deadshift" src="${logo}"></h1>
         <div class="subtitle"><i></i>City survival<i></i></div>
         <nav>${button('loadout',icon('play')+'Play','primary')}${links}</nav></section>
-        <footer><div>${icon('trophy')} Best wave <strong>${String(p.best).padStart(2,'0')}</strong></div><div>${icon('skull')} Most kills <strong>${p.record}</strong></div></footer>
+        <footer><div>${icon('trophy')} Best wave <strong>${String(p.best).padStart(2,'0')}</strong></div><div>${icon('skull')} Most kills <strong>${p.record}</strong></div>${cleared()?'<div>'+icon('trophy')+' Brute Down</div>':''}</footer>
         <aside><button data-id="sound" aria-label="${p.volume?'Mute':'Enable sound'}">${icon(p.volume?'sound':'mute')}</button><button data-id="full" aria-label="Toggle fullscreen">${icon('expand')}</button></aside>`
       return
     }
@@ -103,7 +103,7 @@ export class Menus{
     }else if(screen==='end'){
       title=g.won?'City cleared':'You died'
       const minutes=Math.floor(g.time/60),seconds=String(Math.floor(g.time%60)).padStart(2,'0')
-      body=`<label>Waves survived &nbsp; ${g.director.completed}/10 &nbsp; · &nbsp; Best ${p.best}</label>
+      body=`<label>Waves survived &nbsp; ${g.director.completed}/10 &nbsp; · &nbsp; Best ${p.best}</label>${g.won?'<label>'+icon('trophy')+' Brute Down</label>':''}
       <p>${g.kills} kills &nbsp; / &nbsp; ${minutes}:${seconds} survived</p><div class="summary">${Object.entries(g.byType).map(([k,n])=>'<div>'+k+'<b>'+n+'</b></div>').join('')}</div>
       <p>Weapons used &nbsp; ${[...g.used].join(', ')||'None'}</p>${button('start','Restart','primary')}${button('home','Main menu','back')}`
     }else{

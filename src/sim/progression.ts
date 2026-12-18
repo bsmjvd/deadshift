@@ -16,6 +16,8 @@ export const profile = {
 export function available(slot: number) {
   return profile.best >= unlockAt[slot]
 }
+// Classic ten-wave clear mark derived from the saved best-wave record; no separate persisted field.
+export const cleared = () => profile.best >= waves.length
 
 function load() {
   try {
