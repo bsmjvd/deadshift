@@ -73,7 +73,7 @@ export class Game {
   }
   fire(){
     const a=this.guns
-    if(a.cooldown||a.swap||a.reload||a.queued)return
+    if(a.cooldown>1e-9||a.swap||a.reload||a.queued)return
     if(!a.ammo[a.slot]){
       a.cooldown=.28;this.sound('empty');this.reload();return
     }
@@ -84,7 +84,10 @@ export class Game {
   private shoot(){
     const p=this.player,a=this.guns,w=a.current
     a.ammo[a.slot]--;this.shots++;this.horde.noise={x:p.x,z:p.z,t:this.time};this.used.add(w.name)
-    a.cooldown=60/w.rpm*(--a.queued?1:w.burst)
+    const interval=60/w.rpm,q=--a.queued
+    if(q)a.cooldown+=interval
+    else if(w.burst>1)a.cooldown=interval*w.burst
+    else a.cooldown+=interval
     const spread=w.spread*(1-a.aim*(w.pellets>1?.28:.92))*(p.moving?1.5:1)
     for(let i=0;i<w.pellets;i++){
       const angle=i*2.4+this.shots,r=(w.pellets>1?Math.sqrt(i/w.pellets):Math.random())*spread
@@ -100,12 +103,13 @@ export class Game {
     const p=this.player,a=this.guns
     p.step(keys,dt)
     p.pitch-=a.kick*(1-Math.exp(-15*dt))*.36
-    a.tick(dt,this.aiming)
+    const continuous=!a.reload&&!a.swap&&(a.queued>0||(this.firing&&a.current.auto&&a.ammo[a.slot]>0))
+    a.tick(dt,this.aiming,continuous)
     this.damage=Math.max(0,this.damage-dt);this.hit=Math.max(0,this.hit-dt)
-    if(a.queued&&!a.cooldown){if(a.ammo[a.slot]&&!a.reload)this.shoot();else a.queued=0}
+    if(a.queued&&a.cooldown<=1e-9){if(a.ammo[a.slot]&&!a.reload)this.shoot();else{a.queued=0;if(a.cooldown<0)a.cooldown=0}}
     if(this.firing&&a.current.auto)this.fire()
     if(p.moving&&!p.y&&this.time>this.nextStep){
-      this.sound('foot');this.nextStep=this.time+(p.sprinting?.28:.41)
+      this.sound(p.sprinting?'run':'foot');this.nextStep=this.time+(p.sprinting?.28:.41)
     }
     this.horde.step(this,dt)
     collect(this,dt)
