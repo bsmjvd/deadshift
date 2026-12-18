@@ -62,8 +62,8 @@ export class Game {
       target=e;head=high;t=along
     }
     if(target){
-      target.health-=w.damage*(head?w.head:1)*(1+a.levels[a.slot]*.25)
-      target.hit=.2
+      const damage=w.damage*(head?w.head:1)*(1+a.levels[a.slot]*.25)
+      target.health-=damage;target.stun(damage,this.time)
       this.hit=.16;this.head=head
       if(target.health<=0){
         this.kills++;this.cash+=target.spec.bounty
@@ -86,7 +86,7 @@ export class Game {
   // One round of a trigger pull. The last round of a burst holds the trigger for one cycle per round.
   private shoot(){
     const p=this.player,a=this.guns,w=a.current
-    a.ammo[a.slot]--;this.shots++;this.horde.noise=this.time;this.used.add(w.name)
+    a.ammo[a.slot]--;this.shots++;this.horde.noise={x:p.x,z:p.z,t:this.time};this.used.add(w.name)
     a.cooldown=60/w.rpm*(--a.queued?1:w.burst)
     const spread=w.spread*(1-a.aim*(w.pellets>1?.28:.92))*(p.moving?1.5:1)
     for(let i=0;i<w.pellets;i++){

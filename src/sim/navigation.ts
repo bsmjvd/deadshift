@@ -26,6 +26,7 @@ export class Navigation {
   private next = new Int16Array(width * width)
   private queue = new Int16Array(width * width)
   private target = -1
+  private routes = new Map<number, Int16Array>()
   private groups: Enemy[][] = []
   private active: Enemy[][] = []
   private player: Point = { x: 0, z: 0 }
@@ -49,29 +50,40 @@ export class Navigation {
     return best
   }
 
-  private flood(target: number) {
-    this.target = target
-    this.next.fill(-1)
+  private flood(target: number, next: Int16Array = this.next) {
+    next.fill(-1)
     if (target === -1) return
-    this.next[target] = target
+    next[target] = target
     this.queue[0] = target
     let tail = 1
     for (let i = 0; i < tail; i++) {
       const current = this.queue[i]
       for (const offset of neighbors) {
         const j = current + offset
-        if (this.open[j] && this.next[j] === -1) {
-          this.next[j] = current
+        if (this.open[j] && next[j] === -1) {
+          next[j] = current
           this.queue[tail++] = j
         }
       }
     }
   }
 
+  // Fields toward other goals (heard shots, scents) are flooded on first use and cached by cell.
+  private route(target: number) {
+    if (target === this.target) return this.next
+    let next = this.routes.get(target)
+    if (!next) {
+      if (this.routes.size > 15) this.routes.clear()
+      this.routes.set(target, next = new Int16Array(width * width))
+      this.flood(target, next)
+    }
+    return next
+  }
+
   update(player: Point, enemies: Enemy[], _time: number) {
     this.player = player
     const target = this.nearest(player)
-    if (target !== this.target) this.flood(target)
+    if (target !== this.target) { this.target = target; this.flood(target) }
     // Two-metre buckets, retained between ticks. Each pair is resolved once.
     for (const bucket of this.active) bucket.length = 0
     this.active.length = 0
@@ -105,16 +117,18 @@ export class Navigation {
     }
   }
 
-  chase(e: Enemy, goal: Point, distance: number) {
+  // Walk toward goal. When blocked, follow the route toward via, by default the player.
+  chase(e: Enemy, goal: Point, distance: number, via: Point = this.player) {
     const radius = e.scale * .32
     let dx = goal.x - e.x, dz = goal.z - e.z
     if (!clear(e, dx, dz, radius - .01)) {
       // Follow the shared route. Skip nearby turns if a direct approach is clear.
+      const target = via === this.player ? this.target : this.nearest(via), next = this.route(target)
       let i = this.nearest(e)
-      if (i !== -1 && this.next[i] >= 0 && i !== this.target) {
-        i = this.next[i]
-        for (let n = 0; n < 3 && i !== this.target; n++) {
-          const j = this.next[i]
+      if (i !== -1 && next[i] >= 0 && i !== target) {
+        i = next[i]
+        for (let n = 0; n < 3 && i !== target; n++) {
+          const j = next[i]
           if (!clear(e, wx(j) - e.x, wz(j) - e.z, radius - .01)) break
           i = j
         }

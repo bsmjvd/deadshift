@@ -20,8 +20,9 @@ for (const side of [-1, 1]) {
 export const buildings=blocks.filter(b=>b.h>5)
 for(const [name,x,z,angle] of placements){
   if(!sizes[name])continue
-  const [width,depth,h]=sizes[name],side=Math.abs(Math.sin(angle))>.7
-  blocks.push({x,z,w:side?depth:width,d:side?width:depth,h})
+  // Bound the footprint as render/city.ts turns it (rotation.y=angle), so nothing sticks out of its box.
+  const [width,depth,h]=sizes[name],c=Math.abs(Math.cos(angle)),s=Math.abs(Math.sin(angle))
+  blocks.push({x,z,w:width*c+depth*s,d:width*s+depth*c,h})
 }
 
 export function move(p: Point, dx: number, dz: number, radius: number): void {

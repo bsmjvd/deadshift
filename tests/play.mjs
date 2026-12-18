@@ -12,6 +12,8 @@ const playing=()=>p.waitForFunction(()=>document.pointerLockElement&&!document.q
 await p.click('[data-id=loadout]')
 await p.click('[data-id=start]')
 await playing()
+// Hold further spawns so wandering infected can't absorb the scripted shots below.
+await p.evaluate(()=>debugGame().director.next=1e9)
 await p.keyboard.down('w')
 await p.waitForFunction(()=>debugGame().player.z<5)
 await p.keyboard.up('w')

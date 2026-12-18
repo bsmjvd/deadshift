@@ -6,7 +6,7 @@ import type {Enemy} from './enemy'
 
 export class Horde {
   nav=new Navigation()
-  noise=-1
+  noise={x:0,z:0,t:-1}
   spit(g:Game,e:Enemy,offset:number){
     const a=e.yaw+offset
     g.items.push({type:'Acid',x:e.x,z:e.z,y:1.35,dx:Math.sin(a)*8,dz:Math.cos(a)*8,life:3,amount:e.model==='Boss'?23:e.spec.damage})
@@ -26,9 +26,13 @@ export class Horde {
       if(!e.attackAt&&now>=e.nextThink){
         e.nextThink=now+(d<6?.055:d<16?.15:.38)+.025*(e.id%3)
         e.visible=wallDistance(e,{x:dx,z:dz})>=1
-        if((e.visible&&d<s.vision)||e.age>5||e.health<e.max)e.alert=true
+        if((e.visible&&d<s.vision)||e.health<e.max)e.alert=true
+        // Unalerted infected walk to gunfire within earshot. Newcomers roam 5 s, then catch where the player is
+        // (again after 20 s without a lead), so far entrances still converge. Reaching the spot unseen resumes roaming.
+        const n=this.noise,heard=now-n.t<.5&&Math.hypot(n.x-e.x,n.z-e.z)<s.hearing
         if(e.alert)e.state='chase'
-        else if(now-this.noise<.5&&d<s.hearing)e.state='investigate'
+        else if(heard||e.age>=e.scent){e.goal=heard?n:{x:p.x,z:p.z};e.state='investigate';e.scent=e.age+20}
+        else if(e.goal&&Math.hypot(e.goal.x-e.x,e.goal.z-e.z)<2){e.goal=null;e.state='roam'}
         if(now>e.voice&&d<20&&e.alert){
           g.sound('growl',-(dx*Math.cos(p.yaw)-dz*Math.sin(p.yaw))/(d||1),d)
           e.voice=now+4+e.id%5
@@ -45,7 +49,7 @@ export class Horde {
         }
       }
       if(e.hit>0&&!boss){
-        e.state='stagger';e.clip=e.hit>.23?'stagger':'hit_front';e.attackAt=0;continue
+        e.state='stagger';e.clip=e.flinch;e.attackAt=0;continue
       }
       if(e.attackAt){
         if(now>=e.attackAt){
@@ -71,12 +75,12 @@ export class Horde {
         continue
       }
       if(e.visible&&d<Math.min(s.range,6)){e.clip='idle';continue}
-      const roam=!e.alert&&e.state!=='investigate'
-      if(roam&&e.age<.5){e.clip='idle';continue}
+      const goal=e.alert?p:e.goal
+      if(!goal&&e.age<.5){e.clip='idle';continue}
       const frenzy=boss&&e.health<e.max*.5
-      const speed=s.speed*dir.mode.speed*dir.current.speed*(roam?.47:frenzy?1.68:1)
+      const speed=s.speed*dir.mode.speed*dir.current.speed*(goal?frenzy?1.68:1:.47)
       e.clip=frenzy?'run':s.walk
-      this.nav.chase(e,roam?{x:e.x+Math.sin(e.id),z:e.z+Math.cos(e.id)}:p,speed*dt)
+      this.nav.chase(e,goal??{x:e.x+Math.sin(e.id),z:e.z+Math.cos(e.id)},speed*dt,goal??p)
     }
   }
 }
