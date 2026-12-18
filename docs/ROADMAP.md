@@ -12,3 +12,4 @@ Survival verified by accelerated Chrome run with unlimited precision shots (186 
 City assembled and reviewed with a 1,100-route navigation sample and both Chrome scenarios passing.
 Menus, HUD, shop, upgrades, loadout, difficulty, rebinding and local saves added. Chrome verified menu start, locked slots, SMG purchase, death stats, restart and record persisting after reload.
 Polish part 1: city ambience, music, wave and boss audio; off-screen zombie culling, single attached variant and three graphics presets. Benchmarks in PERFORMANCE.md (integrated GPU only). Settings, rebinding and persistence verified in Chrome.
+Polish part 2: boss second phase (roar, three runners, charge); infected rebuilt with sculpted bodies, baked skin textures, torn clothing and lurching animation; dusk grading, height fog, dust and ash, pooled blood and impact decals; loading text. Revolver, burst rifle and LMG bring the arsenal to eight, with generic burst fire.
