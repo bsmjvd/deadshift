@@ -6,9 +6,11 @@ const storageKey = 'deadshift.profile.v1'
 const actions = ['KeyW','KeyS','KeyA','KeyD','KeyR','KeyE','Space','ShiftLeft','ControlLeft',
   ...weapons.map((_, i) => 'Digit' + (i + 1))]
 export const unlockAt = [0,0,0,2,4,3,5,7]
+// Crouch defaults to C: browsers never let a page block Ctrl+W, so Ctrl+forward would close the tab.
+export const defaults = Object.fromEntries(actions.map(code => [code, code === 'ControlLeft' ? 'KeyC' : code])) as Record<string,string>
 export const profile = {
   best: 0, record: 0, difficulty: 1, slot: 0, quality: 1, volume: .65, sensitivity: 1,
-  bindings: Object.fromEntries(actions.map(code => [code, code])) as Record<string,string>
+  bindings: {...defaults}
 }
 
 export function available(slot: number) {
@@ -48,6 +50,12 @@ function load() {
 load()
 
 export function save() {
+  try {
+    // Another tab may have raised the records since this page loaded. Never lower them.
+    const stored = JSON.parse(localStorage.getItem(storageKey) ?? 'null')
+    if (Number.isInteger(stored?.best)) profile.best = Math.max(profile.best, Math.min(stored.best, waves.length))
+    if (Number.isSafeInteger(stored?.record)) profile.record = Math.max(profile.record, stored.record)
+  } catch { /* Corrupt storage is overwritten below. */ }
   try { localStorage.setItem(storageKey, JSON.stringify(profile)) }
   catch { /* Private browsing may limit records to the current page. */ }
 }

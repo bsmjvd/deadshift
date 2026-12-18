@@ -3,7 +3,7 @@
 Survive dusk in a cordoned-off city. Keep open lines of retreat, aim for heads and spend kill bounties during short breaks. Ten waves end in a boss fight. Run upgrades reset on death. Best wave, most kills, unlocks and settings stay on this device.
 
 ## Controls
-WASD moves, mouse looks, Shift sprints, Space jumps, Ctrl crouches, R reloads, 1–8 select weapons, E opens the shop between waves, left click fires, right click aims, Esc pauses. Every key except Esc can be rebound under Controls.
+WASD moves, mouse looks, Shift sprints, Space jumps, C crouches, R reloads, 1–8 select weapons, E opens the shop between waves, left click fires, right click aims, Esc pauses. Every key except Esc can be rebound under Controls.
 
 ## Run flow
 Main menu → Loadout (difficulty and starting weapon) → ten waves with a 14 s break after each. The shop opens with E during a break. Death or clearing wave 10 ends the run and shows waves survived, kills by type, weapons used, duration and best wave.

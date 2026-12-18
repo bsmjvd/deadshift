@@ -10,8 +10,14 @@ import {hud} from './ui/hud'
 
 const audio=new AudioEngine()
 const overlay=document.querySelector<HTMLElement>('#hud')!
-const [infected,weapons,supplies,...city]=await Promise.all(['infected','weapons','supplies','city','vehicles','props'].map(n=>loader.loadAsync('/assets/'+n+'.glb')))
-const view=new View(infected,weapons,supplies,city)
+const view=await Promise.all(['infected','weapons','supplies','city','vehicles','props'].map(n=>loader.loadAsync('/assets/'+n+'.glb')))
+  .then(([infected,weapons,supplies,...city])=>new View(infected,weapons,supplies,city))
+  .catch(e=>{
+    const main=document.querySelector('main')!
+    main.innerHTML='<section class="panel"><h2>Could not start</h2><p></p></section>'
+    main.querySelector('p')!.textContent='The city failed to load. Check your connection and that WebGL 2 is enabled, then reload. ('+(e?.message??e)+')'
+    throw e
+  })
 const keys=new Set<string>()
 let game=new Game(),playing=false
 const title=new Game()
@@ -26,7 +32,9 @@ function settings(){
   audio.volume(profile.volume)
   view.preset(profile.quality)
 }
+let quiet=0
 function run(reset:boolean){
+  clearTimeout(quiet)
   if(reset){game=new Game(profile.difficulty);prepare(game)}
   game.sound=audio.play.bind(audio);audio.start()
   void view.renderer.domElement.requestPointerLock()?.catch(()=>{
@@ -39,7 +47,10 @@ const menus=new Menus(run,settings,()=>game)
 function stop(screen:Screen){
   if(!playing)return
   playing=game.aiming=game.firing=false;keys.clear()
-  audio.pause(true);overlay.replaceChildren();finish(game);menus.show(screen)
+  // Let the death or victory cue ring out before the engine suspends.
+  if(screen==='end')quiet=setTimeout(()=>{if(!playing)audio.pause(true)},2200)
+  else audio.pause(true)
+  overlay.replaceChildren();finish(game);menus.show(screen)
   if(document.pointerLockElement)document.exitPointerLock()
 }
 document.onpointerlockchange=()=>{
@@ -55,7 +66,7 @@ window.onkeydown=e=>{
   const code=canonical(e.code)
   if(!code)return
   e.preventDefault()
-  if(e.repeat)return
+  if(e.repeat&&keys.has(code))return
   keys.add(code)
   if(code==='KeyR')game.reload()
   if(code==='KeyE'){
@@ -72,6 +83,8 @@ window.onmousedown=e=>{
   if(e.button===2)game.aiming=true
 }
 window.oncontextmenu=e=>e.preventDefault()
+// Browser shortcuts such as Ctrl+W can't be blocked, so ask before leaving a run.
+window.onbeforeunload=e=>{if(playing||menus.paused||menus.screen==='shop')e.preventDefault()}
 window.onmouseup=e=>{if(!e.button)game.firing=false;if(e.button===2)game.aiming=false}
 settings();menus.show('home')
 let last=performance.now(),acc=0,previous=0

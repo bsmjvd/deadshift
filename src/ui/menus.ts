@@ -1,4 +1,4 @@
-import {profile,available,unlockAt,save,offers} from '../sim/progression'
+import {profile,available,unlockAt,save,offers,defaults} from '../sim/progression'
 import {difficulties} from '../sim/waves'
 import {weapons} from '../sim/weapons'
 import type {Game} from '../sim/game'
@@ -6,7 +6,8 @@ import {icon,print} from './identity'
 const logo=print()
 const menu=document.querySelector('main')!
 const actions=['Forward','Back','Left','Right','Reload','Trade','Jump','Sprint','Crouch',...weapons.map((_,i)=>'Slot '+(i+1))]
-const key=(s:string)=>s.replace(/^(Digit|Key)/,'').replace(/(Left|Right)$/,'')
+const arrows:Record<string,string>={ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓'}
+const key=(s:string)=>arrows[s]??s.replace(/^(Digit|Key)/,'').replace(/(Left|Right)$/,'')
 const button=(id:string,text:string,cls='',disabled=false)=>`<button data-id="${id}" class="${cls}" ${disabled?'disabled':''}>${text}</button>`
 const back=button('back',icon('back')+'Back','back')
 const start=button('start',icon('play')+'Start run','primary')
@@ -32,7 +33,7 @@ export class Menus{
         case 'quality':profile.quality=+arg;break
         case 'mode':profile.difficulty=+arg;break
         case 'bind':this.rebind=arg;break
-        case 'reset':for(const k in profile.bindings)profile.bindings[k]=k;break
+        case 'reset':Object.assign(profile.bindings,defaults);break
         case 'buy':offers(g)[+arg].buy();break
         case 'equip':g.select(+arg);break
         default:this.show(id as Screen);return
