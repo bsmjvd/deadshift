@@ -82,7 +82,7 @@ check('case 2: eye-level head shot passes over the sedan roof and kills the Walk
     before - PISTOL_HEAD_DAMAGE,
     `Walker health should drop by ${PISTOL_HEAD_DAMAGE} (${detail})`,
   )
-  approx(impact.z, -17, 1e-6, `impact z (${detail})`)
+  assert.ok(Math.abs(impact.z - (-17)) < 0.3, `impact z should be at the Walker's head surface near -17 (${detail})`)
   approx(impact.x, 3.36, 1e-9, `impact x (${detail})`)
 
   const wall = wallDistance({ x: 3.36, z: -9 }, { x: 0, z: -1 }, 1.6, 0)
@@ -96,7 +96,7 @@ check('case 3: Walker in front of cover takes the head shot at 1 m', () => {
   assert.equal(impact.blood, true, `Walker before cover should be hit (${detail})`)
   assert.equal(impact.head, true, `1.51 m hit should be a head hit (${detail})`)
   assert.ok(enemy.health < before, `Walker health should be reduced (${detail})`)
-  approx(impact.z, -10, 1e-6, `impact z (${detail})`)
+  assert.ok(Math.abs(impact.z - (-10)) < 0.3, `impact z should be at the Walker's head surface near -10 (${detail})`)
   approx(impact.x, 3.36, 1e-9, `impact x (${detail})`)
 })
 

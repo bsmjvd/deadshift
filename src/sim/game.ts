@@ -3,6 +3,7 @@ import {Horde} from './ai'
 import {Director} from './waves'
 import {collect,drop,type Item} from './items'
 import {wallDistance} from './world'
+import {rayEnemy} from './hitboxes'
 import {Arsenal,weapons} from './weapons'
 import {Enemy,type Kind} from './enemy'
 
@@ -54,12 +55,8 @@ export class Game {
     let target:Enemy|undefined,head=false
     for(const e of this.enemies){
       if(e.health<=0)continue
-      const dx=e.x-p.x,dz=e.z-p.z
-      const along=dir.x*dx+dir.z*dz,height=(p.eye+along*slope)/e.scale
-      if(along<=0||along>t||height<0||height>1.89)continue
-      const high=height>1.45
-      if(Math.abs(dir.z*dx-dir.x*dz)>(high?.185:.345)*e.scale)continue
-      target=e;head=high;t=along
+      const hit=rayEnemy(e,p.x,p.eye,p.z,dir.x,dir.z,slope,t,this.time)
+      if(hit){target=e;head=hit.head;t=hit.t}
     }
     if(target){
       const damage=w.damage*(head?w.head:1)*(1+a.levels[a.slot]*.25)

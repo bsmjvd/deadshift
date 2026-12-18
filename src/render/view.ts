@@ -31,6 +31,7 @@ export class View {
   bound=new T.Sphere()
   release=(actor:Actor,e:Enemy)=>{
     if(actor.frame===this.frame)return
+    e.pose=undefined
     actor.root.removeFromParent();this.actors.delete(e);this.spare.push(actor)
   }
   constructor(readonly infected:GLTF,weapons:GLTF,readonly supplies:GLTF,city:GLTF[]){
@@ -91,6 +92,7 @@ export class View {
       const seen=this.frustum.intersectsSphere(this.bound)
       if(seen!==!!root.parent)seen?this.scene.add(root):root.removeFromParent()
       if(seen)actor.update(e,g.time,Math.sqrt((p.x-e.x)**2+(p.z-e.z)**2),this.detail)
+      else if(e.pose)e.pose=undefined
     }
     this.actors.forEach(this.release)
     for(const pool of this.items.values()){pool.n=0;for(const m of pool.list)m.visible=false}

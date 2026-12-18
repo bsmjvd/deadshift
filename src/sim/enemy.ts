@@ -29,6 +29,7 @@ export class Enemy {
   enraged=false
   voice=0
   age=0
+  pose?: {t:number, x:number, y:number, z:number}
   get spec(){return species[this.model]}
   get scale(){return this.spec.scale}
   health:number

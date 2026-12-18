@@ -29,6 +29,50 @@ const delta=await p.evaluate(()=>debugGame().player)
 await p.mouse.move(center.x+60+delta.yaw/.002,center.y+delta.pitch/.002)
 
 await p.screenshot({path:'test-results/combat.png'})
+// Real mouse-aimed headshot: aim at the visible Walker's animated eye glow (skinned vertex
+// centroid in world space, never the hit solver). Playwright tracks the pointer-locked mouse in
+// absolute pixels and Chromium turns each move into movementX/Y from the previous position, so
+// the yaw-restore move leaves it at that restore pixel; deltas are applied from there.
+let mouseX=center.x+60+delta.yaw/.002,mouseY=center.y+delta.pitch/.002
+const aimAtWalker=()=>p.evaluate(()=>{
+  const g=debugGame(),e=g.enemies[0],actor=view.actors.get(e)
+  if(!actor)throw new Error('[play] no active actor for enemies[0]')
+  const glow=[]
+  actor.root.traverse(o=>{
+    if(!o.isSkinnedMesh)return
+    const mats=Array.isArray(o.material)?o.material:[o.material]
+    for(const m of mats)if(/Glow/.test(m?.name??''))glow.push({mesh:o,material:m})
+  })
+  if(glow.length!==1)throw new Error('[play] expected one glow SkinnedMesh, got '+glow.length)
+  const {mesh,material}=glow[0]
+  const pos=mesh.geometry.attributes.position
+  const tmp=view.camera.position.clone()
+  mesh.updateMatrixWorld()
+  mesh.skeleton.update()
+  let sx=0,sy=0,sz=0
+  for(let i=0;i<pos.count;i++){
+    mesh.getVertexPosition(i,tmp)
+    tmp.applyMatrix4(mesh.matrixWorld)
+    sx+=tmp.x;sy+=tmp.y;sz+=tmp.z
+  }
+  const eye={x:sx/pos.count,y:sy/pos.count,z:sz/pos.count}
+  const pl=g.player,dx=eye.x-pl.x,dz=eye.z-pl.z,dist=Math.hypot(dx,dz)
+  const desiredYaw=Math.atan2(-dx,-dz),desiredPitch=Math.atan2(eye.y-pl.eye,dist)
+  return{
+    dxMouse:-(desiredYaw-pl.yaw)/.002,
+    dyMouse:-(desiredPitch-pl.pitch)/.002,
+    desiredYaw,desiredPitch,yaw:pl.yaw,pitch:pl.pitch,
+    eye,id:e.id,model:e.model,material:material.name,vertices:pos.count,glow:glow.length,
+  }
+})
+let aim=await aimAtWalker()
+mouseX+=aim.dxMouse;mouseY+=aim.dyMouse
+await p.mouse.move(mouseX,mouseY)
+// The Walker keeps walking: one quick correction pass recomputes the residual after a frame.
+await p.waitForTimeout(20)
+aim=await aimAtWalker()
+mouseX+=aim.dxMouse;mouseY+=aim.dyMouse
+await p.mouse.move(mouseX,mouseY)
 await p.mouse.down();await p.mouse.up()
 await p.waitForFunction(()=>debugGame().kills===1&&debugGame().head)
 await p.keyboard.press('r')

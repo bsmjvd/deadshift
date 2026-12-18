@@ -24,6 +24,8 @@ export class Actor {
   mixer:T.AnimationMixer
   action?:T.AnimationAction
   head:T.Object3D
+  headCenterLocal:T.Vector3
+  headWorld=new T.Vector3()
   last=-1
   enemy?:Enemy
   frame=0
@@ -36,6 +38,10 @@ export class Actor {
     this.root.add(shadow.clone())
     this.mixer=new T.AnimationMixer(this.root)
     this.head=this.root.getObjectByName('Head')!
+    this.root.updateMatrixWorld(true)
+    const restPos=new T.Vector3().setFromMatrixPosition(this.head.matrixWorld)
+    const desired=restPos.add(new T.Vector3(0,.14,.02))
+    this.headCenterLocal=desired.applyMatrix4(this.head.matrixWorld.clone().invert())
     // Only the active variant stays attached, so the other nine skip matrix and skeleton updates.
     this.carrier=this.root.getObjectByName('Carrier')!
     for(const m of [...this.carrier.children])if(!('isBone' in m)){this.meshes.set(m.name,m);m.removeFromParent()}
@@ -52,24 +58,31 @@ export class Actor {
     }
     const changed=this.enemy!==e||time<this.last
     if(changed){
+      if(this.enemy&&this.enemy!==e)this.enemy.pose=undefined
       this.mixer.stopAllAction();this.enemy=e;this.action=undefined
     }
     const dt=changed?0:time-this.last
-    if(d>detail.near&&dt<detail.rate&&this.action)return
-    if(this.action?.getClip().name!==e.clip){
-      const prev=this.action
-      const clip=this.source.animations.find(c=>c.name===e.clip)!
-      const a=this.action=this.mixer.clipAction(clip).reset()
-      if(/^(death|hit|stagger)/.test(e.clip)){
-        a.setLoop(T.LoopOnce,1);a.clampWhenFinished=true
-      }else if(changed)a.time=e.id*.317%clip.duration
-      a.timeScale=1+.06*Math.sin(e.id)
-      a.play()
-      if(prev)a.crossFadeFrom(prev,.105,false)
+    if(!(d>detail.near&&dt<detail.rate&&this.action)){
+      if(this.action?.getClip().name!==e.clip){
+        const prev=this.action
+        const clip=this.source.animations.find(c=>c.name===e.clip)!
+        const a=this.action=this.mixer.clipAction(clip).reset()
+        if(/^(death|hit|stagger)/.test(e.clip)){
+          a.setLoop(T.LoopOnce,1);a.clampWhenFinished=true
+        }else if(changed)a.time=e.id*.317%clip.duration
+        a.timeScale=1+.06*Math.sin(e.id)
+        a.play()
+        if(prev)a.crossFadeFrom(prev,.105,false)
+      }
+      this.mixer.update(dt)
+      this.last=time
+      if(!e.dead)this.head.rotateY(Math.sin(time*2+e.id)*.09)
     }
-    this.mixer.update(dt)
-    this.last=time
-    if(!e.dead)this.head.rotateY(Math.sin(time*2+e.id)*.09)
+    this.head.updateWorldMatrix(true,false)
+    const c=this.headWorld.copy(this.headCenterLocal).applyMatrix4(this.head.matrixWorld)
+    const pose=e.pose
+    if(pose){pose.t=time;pose.x=c.x;pose.y=c.y;pose.z=c.z}
+    else e.pose={t:time,x:c.x,y:c.y,z:c.z}
   }
 }
 
