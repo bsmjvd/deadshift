@@ -34,3 +34,7 @@ Review pass: an independent review found 14 defects, all fixed. Crouch moved to 
 - More special infected and bosses.
 - A dynamic day/night cycle: the fog shader bakes the sun direction and needs it as a live parameter first.
 - KTX2 texture compression for the infected textures, once a KTX2 loader is wired.
+
+## DeepSeek V4.1 Flash pass
+- 00A Checkout: build passes; `npm test` four suites pass on the reference checkout (dev server needs `NODE_ENV=development` because the host env sets `NODE_ENV=production`). Blender 4.5.18 confirmed.
+- 00B Baseline: `tests/capture.mjs` captures 18 fixed scenes at 1366×768 and 1920×1080 with High preset, repeatably (see `test-results/capture-baseline/manifest.json`). Baseline benchmarks saved to `test-results/bench-baseline.json` (capped 60 FPS Low/Medium/High at 20–100 zombies; integrated Intel GPU) and `test-results/bench-baseline-throughput.json` (247 FPS/20 and 205 FPS/100 uncapped Medium). Largest visual gaps: crude infected close-ups, blocky flat-color weapons, repetitive street kit and featureless horizon.
