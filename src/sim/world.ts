@@ -68,7 +68,14 @@ export function wallDistance(o: Point, dir: Point, eye=1, slope=0): number {
       near = Math.max(near, z / dir.z - half)
       far = Math.min(far, z / dir.z + half)
     }
-    if (near <= far && eye + near*slope <= b.h) closest = near
+    if (slope === 0) {
+      if (!(eye >= 0 && eye <= b.h)) continue
+    } else {
+      const a = -eye / slope, c = (b.h - eye) / slope
+      near = Math.max(near, Math.min(a, c))
+      far = Math.min(far, Math.max(a, c))
+    }
+    if (near <= far) closest = near
   }
   return closest
 }
