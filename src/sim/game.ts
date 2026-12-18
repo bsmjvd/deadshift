@@ -113,9 +113,11 @@ export class Game {
     this.horde.step(this,dt)
     collect(this,dt)
     const d=this.director,{completed}=d,count=this.enemies.length
-    this.cash+=d.update(dt,p,this.enemies)
-    if(d.completed>completed)this.sound('clear')
-    if(d.wave>this.announced){this.announced=d.wave;this.sound('wave')}
+    if(p.health>0){
+      this.cash+=d.update(dt,p,this.enemies)
+      if(d.completed>completed)this.sound('clear')
+      if(d.wave>this.announced){this.announced=d.wave;this.sound('wave')}
+    }
     const boss=this.enemies[count]
     if(boss?.model==='Boss'){
       const dx=p.x-boss.x,dz=p.z-boss.z
