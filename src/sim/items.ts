@@ -29,7 +29,11 @@ export function collect(g:Game,dt:number){
     switch(item.type){
       case 'Medkit':if(p.health===100)continue;p.health=Math.min(100,p.health+38);break
       case 'Armor':if(p.armor===100)continue;p.armor=Math.min(100,p.armor+40);break
-      case 'Ammo':weapons.forEach((w,i)=>a.reserve[i]=Math.min(w.reserve,a.reserve[i]+2*w.mag));break
+      case 'Ammo':{
+        if(!weapons.some((w,j)=>g.owned[j]&&a.reserve[j]<w.reserve))continue
+        weapons.forEach((w,j)=>{if(g.owned[j])a.reserve[j]=Math.min(w.reserve,a.reserve[j]+2*w.mag)})
+        break
+      }
     }
     g.sound('switch');g.message=item.type+' collected';g.messageUntil=g.time+1.3
     g.items.splice(i,1)
