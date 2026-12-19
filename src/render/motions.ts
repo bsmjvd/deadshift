@@ -134,7 +134,7 @@ export const motions:Record<string,Motion>={
     catch:[-.035,.075,.03],lock:[0,0,.012]})},
   smg:{ads:-.26,...magazine({tilt:[.18,.1,-.65],lift:[-.04,.05,.02],out:[-.03,-.34,.12],outRot:[.5,0,-.3],
     rack:[-.035,-.04,.0],travel:[0,0,.07]})},
-  burst:{ads:-.27,drop:0,reticle:[0,.131,-.062,.009],...magazine({tilt:[.2,.22,-.45],lift:[-.04,.05,.05],out:[-.03,-.34,.12],outRot:[.5,0,-.3],
+  burst:{ads:-.17,drop:0,reticle:[0,.131,.016,.012],...magazine({tilt:[.2,.22,-.45],lift:[-.04,.05,.05],out:[-.03,-.34,.12],outRot:[.5,0,-.3],
     rack:[-.035,-.04,.0],travel:[0,0,.06]})},
   sniper:{
     hip:[.14,-.2,-.42],

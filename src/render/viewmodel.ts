@@ -64,10 +64,15 @@ export class Viewmodel {
         const [x,y,z,s]=motion.reticle
         const c=document.createElement('canvas');c.width=c.height=128
         const g=c.getContext('2d')!
-        g.strokeStyle=g.fillStyle='#ff3b1f';g.shadowColor='#ff3b1f';g.shadowBlur=6
-        g.lineWidth=6;g.beginPath();g.arc(64,64,52,0,Math.PI*2);g.stroke()
-        g.beginPath();g.arc(64,64,9,0,Math.PI*2);g.fill()
-        const dot=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),blending:T.AdditiveBlending,depthWrite:false,fog:false,toneMapped:false}))
+        // Dark halo under the red so the reticle stays legible on bright sky and dark walls alike;
+        // normal (alpha) blending keeps it red instead of washing toward white when added to the sky.
+        g.strokeStyle='rgba(24,4,0,.62)';g.lineWidth=12;g.beginPath();g.arc(64,64,50,0,Math.PI*2);g.stroke()
+        g.fillStyle='rgba(24,4,0,.62)';g.beginPath();g.arc(64,64,13,0,Math.PI*2);g.fill()
+        g.strokeStyle='#ff3b1f';g.lineWidth=6;g.beginPath();g.arc(64,64,50,0,Math.PI*2);g.stroke()
+        g.fillStyle='#ff4b25';g.beginPath();g.arc(64,64,8,0,Math.PI*2);g.fill()
+        g.fillStyle='#ffe6d0';g.beginPath();g.arc(64,64,2.6,0,Math.PI*2);g.fill()
+        const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
+        const dot=new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false,fog:false,toneMapped:false}))
         dot.position.set(x,y,z);dot.scale.setScalar(s);dot.renderOrder=2;m.add(dot)
       }
       for(const n of rig.nodes)n.userData.rest={p:n.position.clone(),r:n.rotation.clone()}

@@ -176,26 +176,34 @@ def grip_frame(gz, rake, out=.07, back=-.016, up=.026, yaw=.3, roll=0):
     return arms.frame((out, back, gz + up), fingers, palm)
 
 
-def support_frame(y, z_under, x=.006, drop=.08, tilt=-.1, pitch=.1, lean=.12, forward=.05):
-    """Left hand cradling a handguard from below-left: palm turned up and in (it seats along that normal),
-    thumb along the near side, fingers curling under and up the far side."""
-    n = Vector((lean, .05, 1)).normalized()
-    # Start below-left of the handguard's underside and seat along the palm normal onto it.
-    return arms.frame(Vector((x, y + forward, z_under)) - n * drop, (1, pitch, tilt), n)
+def support_frame(y, z_under, side=-.026, up=0.0, forward=.035, palm=(.95, 0, .30), fingers=(.05, .20, 1.0)):
+    """Left hand in a C-clamp on a handguard: palm on its left flank facing right and slightly up,
+    wrist below the part so the knuckles land at the top edge and the fingers curl over the rail;
+    back of the glove faces the camera and the thumb wraps the near side."""
+    n = Vector(palm).normalized()
+    f = Vector(fingers)
+    f = (f - n * f.dot(n)).normalized()      # fingers stay in the palm plane so seating moves along n
+    # Start left of the handguard and let seating slide the palm inward onto the flank.
+    return arms.frame(Vector((side, y + forward, z_under + up)) - n * .05, f, n)
 
 
 # Per weapon: right-hand grip (rake, frame tweaks, elbow), left hand (frame or a held-low pose).
+# Elbows angle down toward the bottom corners so the forearms leave the first-person frame cleanly.
 POSES = {
-    'pistol': dict(rake=14, right=dict(back=-.016, up=.01), elbow_r=(.55, -.75, -.6)),
-    'shotgun': dict(rake=55, right=dict(back=-.004, up=.004, yaw=.25), elbow_r=(.35, -.55, -.75),
-                    left=dict(), elbow_l=(-.02, -.38, -.93)),
-    'rifle': dict(rake=22, right=dict(), elbow_r=(.35, -1, -.45), left=dict(), elbow_l=(-.02, -.38, -.93)),
-    'smg': dict(rake=15, right=dict(), elbow_r=(.35, -1, -.45), left=dict(forward=-.005), elbow_l=(-.02, -.38, -.93)),
-    'sniper': dict(rake=50, right=dict(back=-.004, up=.004, yaw=.25), elbow_r=(.35, -.55, -.75),
-                   left=dict(), elbow_l=(-.02, -.38, -.93)),
-    'revolver': dict(rake=22, right=dict(back=-.012, up=.028), elbow_r=(.55, -.75, -.6)),
-    'burst': dict(rake=18, right=dict(), elbow_r=(.35, -1, -.45), left=dict(forward=.0), elbow_l=(-.02, -.38, -.93)),
-    'lmg': dict(rake=18, right=dict(), elbow_r=(.35, -1, -.45), left=dict(), elbow_l=(-.02, -.38, -.93)),
+    'pistol': dict(rake=14, right=dict(back=-.016, up=.01), elbow_r=(.55, -.25, -.85)),
+    'shotgun': dict(rake=55, right=dict(back=-.004, up=.004, yaw=.25), elbow_r=(.52, -.2, -.92),
+                    left=dict(side=-.024, up=.002), elbow_l=(-.52, -.2, -.92)),
+    'rifle': dict(rake=22, right=dict(), elbow_r=(.52, -.2, -.92),
+                  left=dict(side=-.026, up=0.0), elbow_l=(-.52, -.2, -.92)),
+    'smg': dict(rake=15, right=dict(), elbow_r=(.52, -.2, -.92),
+                left=dict(side=-.022, up=0.0), elbow_l=(-.52, -.2, -.92)),
+    'sniper': dict(rake=50, right=dict(back=-.004, up=.004, yaw=.25), elbow_r=(.52, -.2, -.92),
+                   left=dict(side=-.022, up=-.002), elbow_l=(-.52, -.2, -.92)),
+    'revolver': dict(rake=22, right=dict(back=-.012, up=.028), elbow_r=(.55, -.25, -.85)),
+    'burst': dict(rake=18, right=dict(), elbow_r=(.52, -.2, -.92),
+                  left=dict(side=-.025, up=.010), elbow_l=(-.52, -.2, -.92)),
+    'lmg': dict(rake=18, right=dict(), elbow_r=(.52, -.2, -.92),
+                left=dict(side=-.025, up=.004), elbow_l=(-.52, -.2, -.92)),
 }
 SUPPORT = {'pistol': None, 'revolver': None, 'sniper': (.30, .045)}
 
@@ -229,7 +237,7 @@ def add_arms(name, root, parts, info, R, L):
         a.location = (0, 0, 0)
         r = radians(pose['rake'])
         left = arms.frame((-.075, .006, info['grip'][1] - .012), (.05, cos(r), -sin(r) - .25), (1, 0, .1))
-        b = L.pose(f'{name}_arm_l', left, both, elbow=(-.45, -.55, -.7), preset=CUP, solve=[], pushout=range(5), gap=.003,
+        b = L.pose(f'{name}_arm_l', left, both, elbow=(-.55, -.25, -.85), preset=CUP, solve=[], pushout=range(5), gap=.003,
                    fit=[(0, y, z) for y in (-.01, 0, .01, .02) for z in (-.015, 0, .01)])
         left = L.placed
     objs.append(b)
@@ -260,11 +268,11 @@ def add_arms(name, root, parts, info, R, L):
 # Authored finger poses (degrees at the knuckle, middle and end joint; digit 4 is the thumb).
 # Pistol grip: index on the trigger, the other three wrapped fully round the front strap, thumb along the
 # left side. Support C-clamp / pump grip, the two-handed cup, and the hold on a magazine.
-GRIP = {0: [20, 42, 20], 1: [80, 100, 58], 2: [82, 102, 58], 3: [84, 102, 56], 4: [18, 22, 12]}
-GRIP_WIDE = {0: [20, 42, 20], 1: [64, 80, 44], 2: [66, 82, 44], 3: [68, 84, 44], 4: [18, 22, 12]}   # carbine/LMG grips, stock wrists
-CLAMP = {0: [48, 60, 38], 1: [55, 68, 42], 2: [58, 70, 44], 3: [62, 72, 44], 4: [14, 18, 10]}
-CUP = {0: [42, 55, 32], 1: [55, 70, 42], 2: [60, 74, 44], 3: [64, 76, 44], 4: [10, 14, 8]}
-HOLD = {0: [50, 62, 40], 1: [55, 66, 42], 2: [58, 68, 42], 3: [60, 70, 42], 4: [22, 26, 14]}
+GRIP = {0: [20, 42, 20], 1: [80, 100, 58], 2: [82, 102, 58], 3: [84, 102, 56], 4: [20, 30, 16, 24]}
+GRIP_WIDE = {0: [20, 42, 20], 1: [64, 80, 44], 2: [66, 82, 44], 3: [68, 84, 44], 4: [20, 30, 16, 24]}   # carbine/LMG grips, stock wrists
+CLAMP = {0: [42, 58, 36], 1: [50, 66, 40], 2: [54, 68, 42], 3: [58, 70, 42], 4: [26, 36, 20, 38]}
+CUP = {0: [42, 55, 32], 1: [55, 70, 42], 2: [60, 74, 44], 3: [64, 76, 44], 4: [26, 34, 18, 30]}
+HOLD = {0: [50, 62, 40], 1: [55, 66, 42], 2: [58, 68, 42], 3: [60, 70, 42], 4: [24, 30, 16, 28]}
 
 # How the off hand holds each magazine: palm normal, finger direction, height up the part, elbow.
 GRAB = {

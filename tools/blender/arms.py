@@ -17,10 +17,13 @@ MEMBERS = {
     'body': 'proxymeshes/male_generic/male_generic.obj',
     'skin': 'skins/young_caucasian_male/young_lightskinned_male_diffuse.png',
 }
-ARM_TRIS = 2300       # per arm: gloved hand (digits kept at full resolution) + wrist + sleeve
+ARM_TRIS = 2000       # per arm: gloved hand (digits kept near full resolution) + wrist + sleeve
 ATLAS = 1024
-FOREARM = .30         # metres of forearm kept behind the wrist
-SLEEVE_END = .012     # sleeve cuff stops just behind the wrist line, so little bare forearm shows
+FOREARM = .24         # metres of forearm kept behind the wrist (stops before the elbow)
+SLEEVE_START = .022   # sleeve cuff begins just behind the wrist (covers the glove wrist end)
+CUFF_LEN = .020       # ribbed cuff band length
+SLEEVE_BINS = 14
+SKIN_CUT = SLEEVE_START + .012   # skin hidden inside the cuff is dropped before decimation
 
 
 def extract(zip_path, dest):
@@ -223,37 +226,49 @@ class Rest:
         self.obj = self.dress(body, suit)
 
     def sleeve(self, bm, wrist, axis):
-        """A worn jacket sleeve lofted round the forearm: rings sized from the skin, cloth folds, a rolled cuff."""
+        """A field-jacket sleeve lofted round the forearm: sections taken from the real skin,
+        a taper from the ribbed cuff toward the elbow, and shallow cloth folds."""
         u = axis.cross(Vector((0, 0, 1))).normalized()
         w = axis.cross(u)
-        bins = 16
-        start, stop = -SLEEVE_END, -(FOREARM + .02)
-        stations = [start + .004, start, start - .012] + [start - .03 - k * .03 for k in range(int((start - .03 - stop) / .03) + 1)]
+        bins = SLEEVE_BINS
+        cuff = [-(SLEEVE_START + CUFF_LEN * k / 3) for k in range(4)]
+        main = [-(SLEEVE_START + CUFF_LEN + .026 * (k + 1))
+                for k in range(int((FOREARM - SLEEVE_START - CUFF_LEN) / .026))]
+        stations = cuff + main
         rings, last = [], None
         for si, s in enumerate(stations):
             p = wrist + axis * s
-            radius = [0.0] * bins
+            sums, counts = [0.0] * bins, [0] * bins
             for v in bm.verts:
                 q = v.co - p
-                if abs(q.dot(axis)) < .012:
-                    a = math.atan2(q.dot(w), q.dot(u)) % (2 * math.pi)
-                    k = int(a / (2 * math.pi) * bins) % bins
-                    radius[k] = max(radius[k], (q - axis * q.dot(axis)).length)
-            if not any(radius):
-                radius = last
+                if abs(q.dot(axis)) < .008:
+                    rel = q - axis * q.dot(axis)
+                    r = rel.length
+                    if .008 < r < .085:
+                        a = math.atan2(rel.dot(w), rel.dot(u)) % (2 * math.pi)
+                        k = int(a / (2 * math.pi) * bins) % bins
+                        sums[k] += r
+                        counts[k] += 1
+            radius = [sums[k] / counts[k] if counts[k] else 0.0 for k in range(bins)]
             for k in range(bins):
                 if not radius[k]:
-                    radius[k] = max(radius[(k - 1) % bins], radius[(k + 1) % bins]) or max(radius)
+                    radius[k] = next((radius[(k + d) % bins] for d in range(1, bins)
+                                      if radius[(k + d) % bins]), .03)
+            for _ in range(2):
+                radius = [(radius[(k - 1) % bins] + 2 * radius[k] + radius[(k + 1) % bins]) / 4 for k in range(bins)]
+            radius = [max(.017, min(.052, r)) for r in radius]
+            if last is not None:
+                radius = [.72 * r + .28 * prev for r, prev in zip(radius, last)]
             last = radius
             ring = []
             for k in range(bins):
                 a = (k + .5) / bins * 2 * math.pi
-                fold = .0026 * math.sin(3 * a + s * 55) + .0018 * math.sin(5 * a - s * 90 + si)
-                extra = .0065 + fold
-                if si == 0:
-                    extra = .0045           # inner lip of the cuff
-                elif si == 1:
-                    extra = .0105 + fold * .4   # rolled cuff
+                if si < 4:
+                    extra = (.0025, .0048, .0060, .0048)[si] + .0004 * math.cos(a * bins)
+                else:
+                    t = (si - 4) / max(1, len(stations) - 5)
+                    extra = (.0065 + .0025 * t
+                             + .0012 * math.sin(3 * a + s * 34) + .0008 * math.sin(5 * a - s * 47 + si * .8))
                 ring.append(p + (u * math.cos(a) + w * math.sin(a)) * (radius[k] + extra))
             rings.append(ring)
         mesh = bpy.data.meshes.new('sleeve')
@@ -298,13 +313,33 @@ class Rest:
             return m
 
         def fabric():
-            """Worn olive canvas: twill weave, mottling and grime, with weave and crease bumps."""
+            """Worn olive field-jacket sleeve: twill weave, subtle creases and a darker ribbed cuff."""
             m = bpy.data.materials.new('sleeve_src')
             m.use_nodes = True
             nt = m.node_tree
             N, L = nt.nodes, nt.links
             bsdf = N['Principled BSDF']
             uvn = N.new('ShaderNodeUVMap'); uvn.uv_map = 'orig'
+            uvs = N.new('ShaderNodeSeparateXYZ'); L.new(uvn.outputs[0], uvs.inputs[0])
+            def op(kind, a, b):
+                x = N.new('ShaderNodeMath'); x.operation = kind
+                for s, v in zip(x.inputs, (a, b)):
+                    if isinstance(v, (int, float)): s.default_value = v
+                    else: L.new(v, s)
+                return x.outputs[0]
+            def mr(sock, a, b):
+                r = N.new('ShaderNodeMapRange'); r.inputs['From Min'].default_value = a; r.inputs['From Max'].default_value = b
+                r.interpolation_type = 'SMOOTHSTEP'; L.new(sock, r.inputs['Value'])
+                return r.outputs[0]
+            def mix(fac, a, b, blend='MIX'):
+                x = N.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = blend
+                if isinstance(fac, (int, float)): x.inputs['Factor'].default_value = fac
+                else: L.new(fac, x.inputs['Factor'])
+                for s, v in ((x.inputs[6], a), (x.inputs[7], b)):
+                    if isinstance(v, tuple): s.default_value = (*v, 1)
+                    elif isinstance(v, (int, float)): s.default_value = v
+                    else: L.new(v, s)
+                return x.outputs[2]
             def noise(scale, detail, stretch=(1, 1, 1)):
                 mp = N.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = stretch
                 L.new(uvn.outputs[0], mp.inputs[0])
@@ -318,27 +353,27 @@ class Rest:
                 r.color_ramp.elements[1].position = hi; r.color_ramp.elements[1].color = (*b, 1)
                 L.new(fac, r.inputs[0])
                 return r.outputs[0]
+            cuff = op('SUBTRACT', 1, mr(uvs.outputs[1], .19, .23))            # ribbed cuff band
             weave = N.new('ShaderNodeTexWave'); weave.wave_type = 'BANDS'; weave.bands_direction = 'DIAGONAL'
-            weave.inputs['Scale'].default_value = 240
+            weave.inputs['Scale'].default_value = 520
             L.new(uvn.outputs[0], weave.inputs[0])
-            base = ramp(noise(7, 4), (.05, .055, .04), (.12, .125, .09))
-            mul = N.new('ShaderNodeMix'); mul.data_type = 'RGBA'; mul.blend_type = 'MULTIPLY'
-            mul.inputs['Factor'].default_value = .35
-            L.new(base, mul.inputs[6]); L.new(ramp(weave.outputs['Fac'], (.7, .7, .7), (1, 1, 1), .2, .8), mul.inputs[7])
-            dirt = N.new('ShaderNodeMix'); dirt.data_type = 'RGBA'; dirt.blend_type = 'MIX'
-            L.new(ramp(noise(3, 3, (1, 2.5, 1)), (0, 0, 0), (.6, .6, .6), .5, .8), dirt.inputs['Factor'])
-            L.new(mul.outputs[2], dirt.inputs[6]); dirt.inputs[7].default_value = (.09, .075, .055, 1)
-            L.new(dirt.outputs[2], bsdf.inputs['Base Color'])
-            emit = N.new('ShaderNodeEmission')
-            L.new(dirt.outputs[2], emit.inputs[0])
-            bump = N.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = .5
+            crease = noise(17, 2, (.6, 3, 1))
+            base = ramp(noise(8, 4, (1, 2, 1)), (.042, .047, .036), (.095, .1, .078))
+            cloth = mix(.22, base, ramp(weave.outputs['Fac'], (.72, .72, .72), (1, 1, 1), .2, .8), 'MULTIPLY')
+            cloth = mix(op('MULTIPLY', mr(crease, .5, .78), .45), cloth, (.032, .035, .028))
+            ribs = N.new('ShaderNodeTexWave'); ribs.wave_type = 'BANDS'; ribs.bands_direction = 'X'
+            ribs.inputs['Scale'].default_value = 48
+            L.new(uvn.outputs[0], ribs.inputs[0])
+            ribcol = mix(.45, (.018, .02, .016), ramp(ribs.outputs['Fac'], (.012, .013, .011), (.04, .042, .034), .15, .85))
+            col = mix(cuff, cloth, ribcol)
+            L.new(col, bsdf.inputs['Base Color'])
+            emit = N.new('ShaderNodeEmission'); L.new(col, emit.inputs[0])
+            height = op('ADD', op('MULTIPLY', weave.outputs['Fac'], .07),
+                        op('ADD', op('MULTIPLY', crease, .32),
+                           op('MULTIPLY', op('MULTIPLY', ribs.outputs['Fac'], cuff), 1.5)))
+            bump = N.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = .45
             bump.inputs['Distance'].default_value = .0006
-            add = N.new('ShaderNodeMath'); add.operation = 'ADD'
-            L.new(weave.outputs['Fac'], add.inputs[0])
-            wr = N.new('ShaderNodeMath'); wr.operation = 'MULTIPLY'; wr.inputs[1].default_value = 3
-            L.new(noise(14, 2, (1, 3, 1)), wr.inputs[0])
-            L.new(wr.outputs[0], add.inputs[1])
-            L.new(add.outputs[0], bump.inputs['Height'])
+            L.new(height, bump.inputs['Height'])
             L.new(bump.outputs[0], bsdf.inputs['Normal'])
             return m
 
@@ -379,22 +414,22 @@ class Rest:
             knuckle = op('MULTIPLY', op('MULTIPLY', mr(Y, .008, .02), op('SUBTRACT', 1, mr(Y, .05, .062))),
                          op('SUBTRACT', 1, mr(Z, -.012, -.004)))       # band over the knuckles, back of hand
             knuckle = op('MULTIPLY', knuckle, op('SUBTRACT', 1, mr(op('ABSOLUTE', X, 0), .045, .055)))
-            cuff = op('SUBTRACT', 1, mr(Y, -.085, -.07))                # elastic band at the wrist
+            cuff = op('MULTIPLY', mr(Y, -.084, -.07), op('SUBTRACT', 1, mr(Y, -.06, -.045)))   # wrist strap
             weave = N.new('ShaderNodeTexWave'); weave.wave_type = 'BANDS'; weave.bands_direction = 'DIAGONAL'
             weave.inputs['Scale'].default_value = 900; L.new(tc.outputs['Object'], weave.inputs[0])
             ridges = N.new('ShaderNodeTexWave'); ridges.wave_type = 'BANDS'; ridges.bands_direction = 'Y'
             ridges.inputs['Scale'].default_value = 40; L.new(tc.outputs['Object'], ridges.inputs[0])
-            shell = mix(noise(60), (.03, .032, .03), (.055, .058, .052))
-            col = mix(palm, shell, mix(noise(200), (.07, .066, .06), (.1, .095, .085)))
-            col = mix(knuckle, col, (.034, .034, .036))
-            col = mix(cuff, col, (.02, .02, .021))
+            shell = mix(noise(60), (.036, .039, .041), (.066, .071, .07))
+            col = mix(palm, shell, mix(noise(200), (.076, .071, .062), (.116, .109, .096)))
+            col = mix(knuckle, col, (.011, .013, .017))
+            col = mix(cuff, col, (.009, .01, .011))
             col = mix(op('MULTIPLY', mr(noise(25), .55, .8), .5), col, (.09, .085, .075))   # scuffs
             L.new(col, bsdf.inputs['Base Color'])
             emit = N.new('ShaderNodeEmission'); L.new(col, emit.inputs[0])
-            height = op('ADD', op('MULTIPLY', knuckle, op('ADD', 2.2, op('MULTIPLY', ridges.outputs['Fac'], .25))),
-                        op('ADD', op('MULTIPLY', weave.outputs['Fac'], .06), op('MULTIPLY', noise(400), op('MULTIPLY', palm, .3))))
-            bump = N.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = .6
-            bump.inputs['Distance'].default_value = .0008
+            height = op('ADD', op('MULTIPLY', knuckle, op('ADD', 4.0, op('MULTIPLY', ridges.outputs['Fac'], .3))),
+                        op('ADD', op('MULTIPLY', weave.outputs['Fac'], .05), op('MULTIPLY', noise(400), op('MULTIPLY', palm, .25))))
+            bump = N.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = .75
+            bump.inputs['Distance'].default_value = .0012
             L.new(height, bump.inputs['Height']); L.new(bump.outputs[0], bsdf.inputs['Normal'])
             return m
 
@@ -409,20 +444,34 @@ class Rest:
         # Skin hidden inside the sleeve is dropped; the cuff's inner lip covers the edge.
         bm = bmesh.new()
         bm.from_mesh(body.data)
-        bmesh.ops.delete(bm, geom=[v for v in bm.verts if (v.co - self.wrist).dot(self.fore_axis) < -(SLEEVE_END + .022)],
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if (v.co - self.wrist).dot(self.fore_axis) < -SKIN_CUT],
                          context='VERTS')
         bm.to_mesh(body.data)
         bm.free()
-        # The glove: the hand surface pushed out ~1.2 mm along its normals, so it follows every finger.
+        # The glove: the hand surface pushed out ~1.6 mm along its normals, so it follows every finger.
         body.data.update()
         for v in body.data.vertices:
-            v.co += v.normal * .0012
+            v.co += v.normal * .0016
         # Decimate the wrist and palm; digits (labelled from the full-resolution mesh) keep their loops.
+        # In Blender's collapse decimator a higher vertex-group weight is collapsed first, so the digits
+        # are weighted 0 (preserved) and the palm/wrist absorb the reduction.
         group = body.vertex_groups.new(name='detail')
+        digit_verts = 0
         for v in body.data.vertices:
             _, i, dist = self.kd.find(v.co)
-            digit = dist < .008 and self.labels[i] >= 0
-            group.add([v.index], 1.0 if digit else .15 + .5 * smooth(-.06, .0, v.co.y), 'REPLACE')
+            if dist < .008 and self.labels[i] >= 0:
+                digit_verts += 1
+                group.add([v.index], .01, 'REPLACE')   # near-zero weight: only lightly touched if needed
+                continue
+            s = (v.co - self.wrist).dot(self.fore_axis)
+            w = .55 + .45 * smooth(0, -.03, s)
+            for ch in self.chains:
+                j0, j3 = ch['joints'][0], ch['joints'][3]
+                a = j3 - j0
+                if (v.co - (j0 + a * max(0, min(1, (v.co - j0).dot(a) / a.length_squared)))).length < .012:
+                    w = min(w, .2)
+                    break
+            group.add([v.index], w, 'REPLACE')
         before = len([1 for _ in body.data.polygons]) and sum(len(p.vertices) - 2 for p in body.data.polygons)
         sleeve_tris = sum(len(p.vertices) - 2 for p in suit.data.polygons)
         dec = body.modifiers.new('dec', 'DECIMATE')
@@ -431,6 +480,8 @@ class Rest:
         dec.vertex_group_factor = 60
         bpy.context.view_layer.objects.active = body
         bpy.ops.object.modifier_apply(modifier='dec')
+        kept = sum(1 for v in body.data.vertices
+                   if (lambda f: f[2] < .008 and self.labels[f[1]] >= 0)(self.kd.find(v.co)))
         bpy.ops.object.select_all(action='DESELECT')
         body.select_set(True); suit.select_set(True)
         bpy.context.view_layer.objects.active = body
@@ -438,7 +489,8 @@ class Rest:
         obj = body
         obj.name = 'arm_rest'
         obj.data.calc_loop_triangles()
-        print('ARMS skin', before, '-> total', len(obj.data.loop_triangles), 'triangles per arm (sleeve', sleeve_tris, ')')
+        print('ARMS skin', before, '-> total', len(obj.data.loop_triangles), 'triangles per arm (sleeve', sleeve_tris,
+              ', digits', digit_verts, '->', kept, ')')
         # Atlas UVs: copy the source UVs and repack the islands into one square.
         uv = obj.data.uv_layers.new(name='atlas')
         obj.data.uv_layers.active = uv
@@ -601,7 +653,10 @@ class Arm:
         mats = {'hand': Matrix(), 'fore': fore}
         for i, ch in enumerate(self.chains):
             m = Matrix()
-            spread = (angles[i][3] if len(angles[i]) > 3 else 0) + self.adduction(i) * .85
+            spread = angles[i][3] if len(angles[i]) > 3 else 0
+            if i == 4 and self.side == 'L':
+                spread = -spread          # mirrored thumb closes toward the fingers the other way
+            spread += self.adduction(i) * .85
             if spread:
                 m = rot_about(ch['joints'][0], Vector((0, 0, 1)), spread)
             for k in range(3):

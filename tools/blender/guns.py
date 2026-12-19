@@ -406,7 +406,7 @@ def lmg():
         g.add('mag', box('blued', (x, 92, z), (7, 8, 11), .5))
     # Charging handle (slide) on the right.
     g.add('slide', box('blued', (30, 150, 76), (14, 12, 10), 2))
-    meta = dict(grip=grip_centre(-26, 30, 100, 38, 18), sight=146, muzzle=692, support=(300, 36),
+    meta = dict(grip=grip_centre(-26, 30, 100, 38, 18), sight=146, muzzle=692, support=(265, 36),
                 origins=dict(mag=(-13, 112, -20), cover=(0, 158, 118), slide=(30, 150, 76)), trigger=(3, 22))
     return g, meta
 

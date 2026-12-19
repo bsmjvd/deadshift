@@ -34,14 +34,14 @@ The city and supplies bundles contain original models. The props and vehicles bu
 | [Sedan](asset-previews/Sedan.png) | vehicles.glb | 2954 | 1182 |
 | [Patrol](asset-previews/Patrol.png) | vehicles.glb | 3000 | 1200 |
 | [Ambulance](asset-previews/Ambulance.png) | vehicles.glb | 3000 | 1188 |
-| [pistol](asset-previews/pistol.png) | weapons.glb | 10550 | 1460 |
-| [shotgun](asset-previews/shotgun.png) | weapons.glb | 9784 | 1144 |
-| [rifle](asset-previews/rifle.png) | weapons.glb | 10790 | 1486 |
-| [smg](asset-previews/smg.png) | weapons.glb | 9440 | 1012 |
-| [sniper](asset-previews/sniper.png) | weapons.glb | 10639 | 1494 |
-| [revolver](asset-previews/revolver.png) | weapons.glb | 9294 | 956 |
-| [burst](asset-previews/burst.png) | weapons.glb | 9344 | 944 |
-| [lmg](asset-previews/lmg.png) | weapons.glb | 10662 | 1466 |
+| [pistol](asset-previews/pistol.png) | weapons.glb | 9647 | 1460 |
+| [shotgun](asset-previews/shotgun.png) | weapons.glb | 8881 | 1144 |
+| [rifle](asset-previews/rifle.png) | weapons.glb | 9887 | 1486 |
+| [smg](asset-previews/smg.png) | weapons.glb | 8537 | 1012 |
+| [sniper](asset-previews/sniper.png) | weapons.glb | 9736 | 1494 |
+| [revolver](asset-previews/revolver.png) | weapons.glb | 8391 | 956 |
+| [burst](asset-previews/burst.png) | weapons.glb | 8441 | 944 |
+| [lmg](asset-previews/lmg.png) | weapons.glb | 9759 | 1466 |
 
 Each weapon keeps `<id>_mag` and `<id>_slide` as separate nodes for reload and fire motion, plus `<id>_arm_r` and `<id>_arm_l` (the forearms, counted in the weapon's triangles). On the revolver mag and slide are the cylinder (with its crane) and the hammer, on the sniper the box magazine and the bolt, on the shotgun the loading shell and the pump, on the LMG the ammo box and charging handle; the LMG also has `lmg_cover`. In the infected bundle each archetype has its own 54-bone MakeHuman game_engine rig (`<Name>Rig`) with idle, walk, run, two attacks, hit, stagger and two deaths named `<Name>/<clip>`. Web Audio PCM synthesis lives under src/audio/synth. The flash and particles are runtime effects in src/render.
 
@@ -103,7 +103,9 @@ The pistol is Poly Haven's [Service Pistol](https://polyhaven.com/a/service_pist
 
 No free realistic pump shotgun, carbine, SMG, revolver, bullpup or LMG was found, so tools/blender/guns.py models them in millimetres from extruded side profiles, lathed round parts and boolean cuts, with real proportions (M4-style carbine, MP5-style SMG, 870-style pump, 686-style revolver, bullpup with a holographic sight, M249-style LMG). tools/blender/gunkit.py unwraps each gun to one atlas and bakes its procedural PBR materials (blued and parkerized steel, anodized aluminium, polymer, wood, rubber, brass) in Cycles. The bake writes a 1024 base colour, 512 roughness and metallic maps and a 1024 normal map. The normal map rounds the edges with the Bevel node, and edge wear and cavity grime follow the same bevel and AO masks.
 
-No ready-made realistic first-person arms exist under a free license, so tools/blender/arms.py builds them from the CC0 [MakeHuman system assets](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html). It takes the male_generic proxy's forearm and hand with the young caucasian male skin, pinned as one zip under .cache/makehuman/ and read only by Blender's OBJ importer. It adds a generated canvas jacket sleeve and decimates the arm to 1,500 triangles. Skin and sleeve bake onto one 1024 atlas, and the left arm mirrors the right. A code rig places the joints from the mesh itself: digits are found where geodesic rings split, and the wrist is the narrowest ring. Each weapon's hands are posed on it: the palm slides onto the grip, the forearm turns toward the elbow, and every finger curls until it touches the gun (BVH contact), so fingers wrap without clipping. The arm nodes are named `<id>_arm_r`/`<id>_arm_l` so the loadout thumbnails hide them.
+No ready-made realistic first-person arms exist under a free license, so tools/blender/arms.py builds them from the CC0 [MakeHuman system assets](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html). It takes the male_generic proxy's forearm and hand with the young caucasian male skin, pinned as one zip under .cache/makehuman/ and read only by Blender's OBJ importer. It generates a slim canvas field-jacket sleeve with a ribbed cuff lofted from the real forearm sections (280 triangles), puts the hand in a tactical glove (inflated 1.6 mm, dark shell, lighter palm, knuckle guard and wrist strap in the baked normal map), and decimates the arm to about 2,000 triangles while preserving the digits: of the 1,011 full-resolution digit vertices 546 survive, while the palm and wrist take the reduction. Skin and cloth bake onto one 1024 atlas, and the left arm mirrors the right. A code rig places the joints from the mesh itself: digits are found where geodesic rings split, and the wrist is the narrowest ring. Each weapon's hands are posed with authored finger angles and thumb adduction: pistol and revolver grips, a two-handed cup for handguns, a C-clamp support hand on the handguard or pump, and the off hand on each magazine or shell; the palm seats against the contact surface and digits open only as far as needed to clear the gun (BVH contact), so fingers wrap without clipping. The arm nodes are named `<id>_arm_r`/`<id>_arm_l` so the loadout thumbnails hide them.
+
+The bullpup's holographic sight is an open window (no glass mesh); the game draws an unlit, unfogged, untonemapped red sprite reticle at the window plane, and its ADS offset brings the sight close to the eye. The arm elbows angle down toward the bottom corners so the forearms leave the first-person frame cleanly.
 
 To rebuild the weapons, run `npm run assets -- weapons`. Reload, pump and bolt motions are data in src/render/motions.ts, played by src/render/viewmodel.ts.
 
