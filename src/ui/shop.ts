@@ -41,6 +41,8 @@ export function purchase(g:Game,index:number){
 
 const info:Record<string,string>={}
 let home=''
+// Fallback removal for the purchase toast when reduced motion disables its animationend.
+let toastTimer=0
 const stat=(label:string,value:string|number)=>`<div><small>${label}</small><b>${value}</b></div>`
 function weaponInfo(g:Game,i:number){
   const w=weapons[i],level=g.owned[i]?g.guns.levels[i]:0
@@ -81,6 +83,10 @@ export function shop(g:Game){
   const hint=next?`Next · Wave ${g.director.wave+1} &nbsp;<b>${next.queue.length} infected</b> &nbsp;<span class="mix">${mix}</span>`:''
   const held=a.knife?-1:a.slot
   const toast=flash.text?`<div class="toast ${flash.ok?'ok':'no'}" role="status">${flash.text}</div>`:''
+  if(toast){
+    clearTimeout(toastTimer)
+    toastTimer=window.setTimeout(()=>{document.querySelector('main.shop .toast')?.remove()},2300)
+  }
   flash={key:'',ok:false,text:''}
   const store=columns.map(col=>'<div class="col">'+col.map(([name,ids])=>`<div class="cat">${name}</div>`+ids.map(card).join('')).join('')+'</div>').join('')
   const gearCol=`<div class="col gearcol"><div class="cat">Gear</div>

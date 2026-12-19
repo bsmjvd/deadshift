@@ -292,7 +292,7 @@ Sources: `test-results/bench-rz-before.json` and `test-results/bench-rz-after.js
 | Before, Medium/50 | 60.0 | 59.2 | 16.7 | 16.8 | 16.8 | 1.62 | 0.17 | 3.47 | 96 | 729 510 | 46.8 |
 | After, Medium/50 | 59.9 | 50.6 | 16.7 | 16.8 | 17.0 | 2.11 | 0.20 | 4.13 | 95 | 731 728 | 76.7 |
 
-First-menu-frame load was 1343 ms (one cold repeat, before) and 1253 ms (after); the in-page `load` field was 627 ms before and 708 ms after. These are single runs, one per build. At 50 zombies the swap costs about +0.5 ms CPU and +0.7 ms GPU per frame and +0.3 % triangles. Average FPS does not move because vsync caps it, and p50/p95 are unchanged, but the slowest 1 % of frames drops from 16.9 ms (59.2 FPS) to 19.8 ms (50.6 FPS). The JS-heap difference is inside the ±10 MB GC noise noted above. No uncapped A/B for this swap exists in `test-results/`; the runs below are fresh measurements of the current tree instead.
+First-menu-frame load was 1343 ms (one cold repeat, before) and 1253 ms (after); the in-page `load` field was 627 ms before and 708 ms after. These are single runs, one per build. At 50 zombies the swap costs about +0.5 ms CPU and +0.7 ms GPU per frame and +0.3 % triangles. Average FPS does not move because vsync caps it, and p50/p95 are unchanged, but the slowest 1 % of frames drops from 16.9 ms (59.2 FPS) to 19.8 ms (50.6 FPS). The JS-heap difference (+29.9 MB) is larger than the ±10 MB GC noise noted above and was not investigated. No uncapped A/B for this swap exists in `test-results/`; the runs below are fresh measurements of the current tree instead.
 
 ### Fresh runs on the current tree (DS-10)
 
@@ -308,7 +308,7 @@ Capped, Medium/50 (`node tests/bench.mjs http://localhost:5185 presets=1 counts=
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Medium/50 | 60.0 | 59.2 | 16.7 | 16.8 | 16.9 | 2.38 | 0.19 | 5.06 | 99 | 742 610 | 76.4 | 1290 |
 
-Uncapped, 50 zombies (`... presets=0,1,2 counts=50 seconds=10 uncapped=1 out=rz10-uncapped-50`). A separate Medium/50 repeat gave 163.6 FPS with a 64.5 FPS 1% low (CPU 1.50 ms, GPU 4.14 ms, 97 calls, 740 559 triangles), and an earlier Medium/50 run gave 147.8 FPS with a 54.7 FPS 1% low.
+Uncapped, 50 zombies (`... presets=0,1,2 counts=50 seconds=10 uncapped=1 out=rz10-uncapped-50`). A separate Medium/50 repeat gave 163.6 FPS with a 64.5 FPS 1% low (CPU 1.50 ms, GPU 4.14 ms, 97 calls, 740 559 triangles).
 
 | Preset | Zombies | Avg FPS | 1% low | p50 ms | p95 ms | p99 ms | CPU ms | Sim ms | GPU ms | Draw calls | Triangles | Heap MB |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -322,7 +322,7 @@ Uncapped, Medium/100 (`... presets=1 counts=100 seconds=10 uncapped=1 out=rz10-u
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Medium | 100 | 145.1 | 64.2 | 6.4 | 12.6 | 14.7 | 2.56 | 0.10 | 4.68 | 144 | 793 654 | 116.0 |
 
-At Medium/50 the capped run still holds 60 FPS with a 59.2 FPS 1% low on this tree, matching the earlier "before" file rather than the 50.6 reading in `bench-rz-after.json`. The realistic infected do not reproduce the 1% low drop as a steady cost in this session; the 50.6 sample looks like a single-run dip, and the uncapped Medium/50 repeats vary by a similar order on this shared machine (147.8–169.5 FPS). Uncapped throughput at Medium/50 is about 164–170 FPS and at Medium/100 about 145 FPS on the dev server with other agents' processes running. These are dev-server numbers, not preview-build numbers, and no baseline-hardware claim is made.
+At Medium/50 the capped run still holds 60 FPS with a 59.2 FPS 1% low on this tree, matching the earlier "before" file rather than the 50.6 reading in `bench-rz-after.json`. The realistic infected do not reproduce the 1% low drop as a steady cost in this session; the 50.6 sample looks like a single-run dip, and the uncapped Medium/50 repeats vary by a similar order on this shared machine (163.6–169.5 FPS). Uncapped throughput at Medium/50 is about 164–170 FPS and at Medium/100 about 145 FPS on the dev server with other agents' processes running. These are dev-server numbers, not preview-build numbers, and no baseline-hardware claim is made.
 
 ## HUD overlays (DS-10)
 
