@@ -16,7 +16,7 @@ try{
      for(const e of g.enemies){
        if(e.health<=0)continue
        p.yaw=Math.atan2(p.x-e.x,p.z-e.z)
-       p.pitch=Math.atan2(e.scale*1.63-p.eye,Math.hypot(e.x-p.x,e.z-p.z))
+       p.pitch=Math.atan2(e.scale*e.spec.hit.y-p.eye,Math.hypot(e.x-p.x,e.z-p.z))
        g.guns.ammo[4]=6;g.guns.cooldown=0
        g.fire()
      }

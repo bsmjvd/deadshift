@@ -39,7 +39,7 @@ function mount() {
     <div data-ui="scope"></div><div data-ui="damage"></div>
     <div data-ui="wave"><span>Wave <b data-ui="number"></b></span><span><b data-ui="remaining"></b> left</span></div>
     <div data-ui="score">${skull}<b data-ui="kills"></b> kills <b data-ui="cash"></b></div>
-    <div data-ui="boss">${skull} Boss <i><i data-ui="bossHealth"></i></i></div>
+    <div data-ui="boss">${skull} The Brute <i><i data-ui="bossHealth"></i></i></div>
     <div data-ui="break"><b data-ui="clear"></b><span data-ui="next"></span><strong>[${key('KeyE')}] Shop</strong></div>
     <div data-ui="reticle"><i></i><i></i><i></i><i></i></div>
     <div data-ui="impact"></div>
@@ -119,7 +119,7 @@ export function hud(g:Game) {
   text(el.reserve,'/ '+reserve)
   text(el.weapon,w.name+'  '+'+'.repeat(a.levels[n]))
   el.gun.classList.toggle('low',ammo<=w.mag*.2)
-  bar(el.ammoBar,a.reload?1-a.reload/w.reload:ammo/w.mag)
+  bar(el.ammoBar,a.reload?1-a.reload/a.total:ammo/w.mag)
   text(el.reload,a.reload?'Reloading':!ammo&&!reserve?'Out of ammo':ammo<=w.mag*.2&&reserve?'['+key('KeyR')+'] Reload':'')
   for (let i=0;i<weapons.length;i++) {
     const slot=el['slot'+i]

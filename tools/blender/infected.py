@@ -17,10 +17,12 @@ tex=Path(args[args.index('--out')+1]).resolve().parent/'infected-tex'
 tex.mkdir(parents=True,exist_ok=True)
 fast=os.getenv('FAST')  # preview the procedural paint without baking
 begin()
-if '--quaternius' in args:
-    # The shipped infected are Quaternius's CC0 zombies; the procedural build below is the fallback.
-    from quaternius_infected import build
-    build(args[args.index('--quaternius')+1])
+if '--realistic' in args:
+    # The shipped infected are CC0 MakeHuman bodies with retargeted CC0 and CMU motion; the procedural build below
+    # is the offline fallback.
+    from realistic_infected import build, sheets
+    made=build(args[args.index('--realistic')+1])
+    if '--no-preview' not in args: sheets(made)
     finish("infected",animated=True)
     sys.exit(0)
 scene=bpy.context.scene

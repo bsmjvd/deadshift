@@ -20,7 +20,7 @@
 // All regression checks are collected and reported first, then fail together at the end (like
 // tests/cover.mjs). Instrument sanity assertions still hard-fail immediately: Medium preset
 // (quality 1, lod 18, pixelRatio 0.85), enemy id 2, player at (0,6), active LOD0 RunnerGlow
-// SkinnedMesh with 256 verts, 95 sample records, moving eyes, three overlays, no page/console
+// SkinnedMesh with 153 verts, 95 sample records, moving eyes, three overlays, no page/console
 // errors.
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
@@ -257,7 +257,7 @@ try {
       active.traverse(o => { if (o === mesh) insideActive = true })
       if (!insideActive) fail('glow mesh is not inside the active Runner model')
       const pos = mesh.geometry.attributes.position
-      if (pos.count !== 256) fail('RunnerGlow LOD0 vertex count expected 256, got ' + pos.count)
+      if (pos.count !== 153) fail('RunnerGlow LOD0 vertex count expected 153, got ' + pos.count)
       const dEnemy = Math.hypot(p.x - e.x, p.z - e.z)
       if (dEnemy > view.detail.lod) fail('enemy distance ' + dEnemy + ' exceeds Medium LOD ' + view.detail.lod + ' at tick ' + tick)
 
@@ -577,7 +577,7 @@ try {
       }
     }
 
-    // 1. Headless fallback: no view.draw at all, missing pose falls back to (e.x, 1.6*scale, e.z).
+    // 1. Headless fallback: no view.draw at all, missing pose falls back to (e.x, spec.hit.y*scale, e.z).
     run('headless', () => {
       const once = () => {
         resetActors()
@@ -593,7 +593,7 @@ try {
         const keys = new Set()
         for (let i = 0; i < 5; i++) g.step(keys, 1 / 60)
         if (view.actors.size !== 0) fail('headless: no view.draw ran but actors exist: ' + view.actors.size)
-        const headAim = aim(g, {x: e.x, y: 1.6 * e.scale, z: e.z})
+        const headAim = aim(g, {x: e.x, y: e.spec.hit.y * e.scale, z: e.z})
         const bodyAim = aim(g, {x: e.x, y: 1.1 * e.scale, z: e.z})
         const head = shot(g, headAim.yaw, headAim.pitch)
         const body = shot(g, bodyAim.yaw, bodyAim.pitch)
@@ -628,7 +628,7 @@ try {
       const attachedAfter = actor.root.parent !== null
       const stillInScene = actor.root.parent === view.scene
       const mappedAfter = view.actors.has(e)
-      const aimHead = aim(g, {x: e.x, y: 1.6 * e.scale, z: e.z})
+      const aimHead = aim(g, {x: e.x, y: e.spec.hit.y * e.scale, z: e.z})
       const head = shot(g, aimHead.yaw, aimHead.pitch)
       p.yaw = 0
       return {
@@ -658,7 +658,7 @@ try {
       const freshRoot = {x: e.x, z: e.z}
       for (let i = 0; i < 10; i++) g.step(keys, 1 / 60) // deliberately no view.draw
       const moved = Math.hypot(e.x - freshRoot.x, e.z - freshRoot.z)
-      const aimCur = aim(g, {x: e.x, y: 1.6 * e.scale, z: e.z})
+      const aimCur = aim(g, {x: e.x, y: e.spec.hit.y * e.scale, z: e.z})
       const head = shot(g, aimCur.yaw, aimCur.pitch)
       return {
         enemy: {id: e.id, scale: e.scale},
@@ -846,7 +846,7 @@ try {
   assert.equal(t1.model, 'Runner', 'tick 1 active model Runner (LOD0, 10 m < 18 m)')
   assert.equal(t1.material, 'RunnerGlow', 'tick 1 active glow material RunnerGlow')
   assert.equal(t1.skinned, true, 'tick 1 glow mesh is a SkinnedMesh')
-  assert.equal(t1.vertices, 256, 'tick 1 RunnerGlow LOD0 vertex count 256')
+  assert.equal(t1.vertices, 153, 'tick 1 RunnerGlow LOD0 vertex count 153')
   assert.equal(t1.visible, true, 'tick 1 glow mesh and ancestors visible')
   assert.equal(t1.lodAncestor, null, 'tick 1 glow mesh is not a LOD mesh')
   assert.deepEqual(measure.info.preset, {
@@ -961,26 +961,26 @@ try {
     }
   })
 
-  check('section headless fallback: aim at 1.6*scale -> head, 1.1*scale -> body, deterministic', () => {
+  check('section headless fallback: aim at spec.hit.y*scale -> head, 1.1*scale -> body, deterministic', () => {
     const s = sections.headless
     assert.ok(s?.ok, 'headless section threw: ' + s?.error)
     const {game1, game2} = s
     assert.equal(game1.id, 2, 'headless Runner id 2')
     assert.equal(game1.scale, 0.96, 'headless Runner scale')
     assert.equal(game1.health, 102, 'headless enemy health restored after shots')
-    assert.equal(game1.head.result, 'head', `1.6*scale aim must classify head, got ${game1.head.result} (${JSON.stringify(game1.head.impact)})`)
-    assert.equal(game1.head.impact.blood, true, '1.6*scale aim must be a blood hit')
-    assert.equal(game1.head.impact.head, true, '1.6*scale aim must be a head hit')
+    assert.equal(game1.head.result, 'head', `spec.hit.y*scale aim must classify head, got ${game1.head.result} (${JSON.stringify(game1.head.impact)})`)
+    assert.equal(game1.head.impact.blood, true, 'spec.hit.y*scale aim must be a blood hit')
+    assert.equal(game1.head.impact.head, true, 'spec.hit.y*scale aim must be a head hit')
     assert.equal(game1.body.result, 'body', `1.1*scale aim must classify body, got ${game1.body.result} (${JSON.stringify(game1.body.impact)})`)
     assert.equal(game1.body.impact.blood, true, '1.1*scale aim must be a blood hit')
     assert.equal(game1.body.impact.head, false, '1.1*scale aim must not be a head hit')
     assert.equal(game2.head.result, game1.head.result, 'second fresh Game head classification must match')
     assert.equal(game2.body.result, game1.body.result, 'second fresh Game body classification must match')
-    assert.equal(game2.head.result, 'head', 'second fresh Game 1.6*scale aim must be head')
+    assert.equal(game2.head.result, 'head', 'second fresh Game spec.hit.y*scale aim must be head')
     assert.equal(game2.body.result, 'body', 'second fresh Game 1.1*scale aim must be body')
   })
 
-  check('section unseen fallback: culled actor (camera yaw pi) -> head at current root 1.6*scale', () => {
+  check('section unseen fallback: culled actor (camera yaw pi) -> head at current root spec.hit.y*scale', () => {
     const s = sections.unseen
     assert.ok(s?.ok, 'unseen section threw: ' + s?.error)
     assert.equal(s.attachedAfter, false, 'enemy behind camera must be detached from the scene (culled)')
@@ -1000,20 +1000,20 @@ try {
     assert.equal(s.shot.impact.head, true, 'stale-pose fallback aim must be a head hit')
   })
 
-  check('section two LODs: Low preset selects Runner_LOD1 (222-vert SkinnedMesh /Glow/) and 20/20 head', () => {
+  check('section two LODs: Low preset selects Runner_LOD1 (153-vert SkinnedMesh /Glow/) and 20/20 head', () => {
     const s = sections.lod1
     assert.ok(s?.ok, 'lod1 section threw: ' + s?.error)
     assert.equal(s.first.model, 'Runner_LOD1', 'first Low-preset draw at ~10 m must be Runner_LOD1')
     assert.equal(s.first.skinned, true, 'LOD1 glow mesh must be a SkinnedMesh')
     assert.match(s.first.material, /Glow/, 'LOD1 glow material must match /Glow/')
     assert.equal(s.first.material, 'RunnerGlow', 'LOD1 glow material name')
-    assert.equal(s.first.vertices, 222, 'RunnerGlow LOD1 vertex count expected 222')
+    assert.equal(s.first.vertices, 153, 'RunnerGlow LOD1 vertex count expected 153')
     assert.ok(s.first.detail.lod === 9 && s.first.detail.near === 12 && s.first.detail.rate === 0.1,
       'Low preset detail expected {lod:9, near:12, rate:0.1}, got ' + JSON.stringify(s.first.detail))
     assert.equal(s.shots.length, 20, 'twenty LOD1 shots')
     for (const shot of s.shots) {
       assert.equal(shot.model, 'Runner_LOD1', `LOD tick ${shot.tick} must render Runner_LOD1 at ~10 m under Low, got ${shot.model} (distance ${shot.distance})`)
-      assert.equal(shot.vertices, 222, `LOD tick ${shot.tick} glow mesh must be the 222-vertex LOD1 mesh, got ${shot.vertices}`)
+      assert.equal(shot.vertices, 153, `LOD tick ${shot.tick} glow mesh must be the 153-vertex LOD1 mesh, got ${shot.vertices}`)
       assert.equal(shot.result, 'head', `LOD tick ${shot.tick} (${shot.model}) aimed at its skinned glow centroid must be head, got ${shot.result} (${JSON.stringify(shot.impact)})`)
       assert.equal(shot.impact.blood, true, `LOD tick ${shot.tick} must be a blood hit`)
       assert.equal(shot.impact.head, true, `LOD tick ${shot.tick} must be a head hit`)

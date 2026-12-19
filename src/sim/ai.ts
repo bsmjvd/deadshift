@@ -4,6 +4,8 @@ import {entries} from './waves'
 import type {Game} from './game'
 import type {Enemy} from './enemy'
 
+export const CORPSE_TIME=3
+
 export class Horde {
   nav=new Navigation()
   noise={x:0,z:0,t:-1}
@@ -18,7 +20,8 @@ export class Horde {
       const e=g.enemies[i],s=e.spec,boss=e.model==='Boss'
       if(e.health<=0){
         e.dead+=dt;e.clip=e.id%2?'death1':'death2'
-        if(e.dead>1.65)g.enemies.splice(i,1)
+        // Corpses finish their fall (about 2 s), rest on the ground, then sink away (models.ts) and are removed.
+        if(e.dead>CORPSE_TIME)g.enemies.splice(i,1)
         continue
       }
       const dx=p.x-e.x,dz=p.z-e.z,d=Math.hypot(dx,dz),now=g.time

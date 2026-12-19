@@ -146,7 +146,8 @@ function runBot(starterId, seed, maxSeconds = MAX_SECONDS) {
       const dz = e.z - p.z
       const dist = Math.hypot(dx, dz)
       if (dist > 45) continue
-      const headY = 1.6 * e.scale
+      // Aim at the species head height (realistic hunched rigs carry their heads well below 1.6 m).
+      const headY = e.spec.hit.y * e.scale
       const yaw = Math.atan2(-dx, -dz)
       const dir = {x: -Math.sin(yaw), z: -Math.cos(yaw)}
       const slope = Math.tan(Math.atan2(headY - p.eye, dist))
@@ -263,7 +264,7 @@ function runBot(starterId, seed, maxSeconds = MAX_SECONDS) {
 
     const target = chooseTarget()
     if (target) {
-      lookAt(target.x, 1.6 * target.scale, target.z)
+      lookAt(target.x, target.spec.hit.y * target.scale, target.z)
       g.aiming = true
     } else {
       g.aiming = false

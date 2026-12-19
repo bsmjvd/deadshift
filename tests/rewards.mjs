@@ -16,7 +16,7 @@ import assert from 'node:assert/strict'
 
 const URL = 'http://localhost:5183'
 const STORAGE_KEY = 'deadshift.profile.v1'
-const PROFILE_KEYS = ['best', 'record', 'difficulty', 'slot', 'quality', 'volume', 'sensitivity', 'bindings']
+const PROFILE_KEYS = ['best', 'record', 'difficulty', 'slot', 'quality', 'volume', 'sensitivity', 'assist', 'healthBars', 'minimap', 'bindings']
 
 const checks = []
 async function check(name, fn) {

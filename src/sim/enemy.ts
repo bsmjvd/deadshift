@@ -1,12 +1,12 @@
 import type {Point} from './world'
-// hit: head sphere (centre height y, radius r) and torso cylinder (top, radius) at scale 1, calibrated to the
-// Quaternius rigs by tools/blender/quaternius_infected.py (skull centre, head reach, shoulder line, torso reach).
+// hit: head sphere (centre height y = mean skull height in the walk/run clip, radius r) and torso cylinder (top, radius) at scale 1, calibrated to the
+// realistic MakeHuman rigs by tools/blender/realistic_infected.py (skull centre, head reach, shoulder line, torso reach).
 export const species={
-  Walker:{hp:87,speed:1.57,damage:17,range:1.43,delay:1.26,vision:22,hearing:38,bounty:35,scale:1,walk:'walk',hit:{y:1.5,r:.3,top:1.16,girth:.31}},
-  Runner:{hp:102,speed:3.85,damage:12,range:1.34,delay:.91,vision:28,hearing:49,bounty:50,scale:.96,walk:'run',hit:{y:1.55,r:.26,top:1.2,girth:.26}},
-  Tank:{hp:365,speed:1.23,damage:32,range:1.92,delay:1.8,vision:24,hearing:40,bounty:100,scale:1.23,walk:'walk',hit:{y:1.62,r:.27,top:1.43,girth:.44}},
-  Spitter:{hp:145,speed:2.04,damage:16,range:15,delay:2.65,vision:32,hearing:50,bounty:70,scale:1.05,walk:'walk',hit:{y:1.62,r:.21,top:1.43,girth:.31}},
-  Boss:{hp:2300,speed:2.18,damage:39,range:2.35,delay:1.6,vision:80,hearing:120,bounty:0,scale:1.65,walk:'walk',hit:{y:1.64,r:.28,top:1.41,girth:.28}}
+  Walker:{hp:87,speed:1.57,damage:17,range:1.43,delay:1.26,vision:22,hearing:38,bounty:35,scale:1,walk:'walk',hit:{y:1.62,r:.125,top:1.43,girth:.26}},
+  Runner:{hp:102,speed:3.85,damage:12,range:1.34,delay:.91,vision:28,hearing:49,bounty:50,scale:.96,walk:'run',hit:{y:1.48,r:.12,top:1.28,girth:.24}},
+  Tank:{hp:365,speed:1.23,damage:32,range:1.92,delay:1.8,vision:24,hearing:40,bounty:100,scale:1.23,walk:'walk',hit:{y:1.29,r:.105,top:1.1,girth:.31}},
+  Spitter:{hp:145,speed:2.04,damage:16,range:15,delay:2.65,vision:32,hearing:50,bounty:70,scale:1.05,walk:'walk',hit:{y:1.63,r:.12,top:1.41,girth:.25}},
+  Boss:{hp:2300,speed:2.18,damage:39,range:2.35,delay:1.6,vision:80,hearing:120,bounty:0,scale:1.65,walk:'walk',hit:{y:1.51,r:.115,top:1.31,girth:.3}}
 }
 export type Kind=keyof typeof species
 export class Enemy {
@@ -32,7 +32,8 @@ export class Enemy {
   voice=0
   age=0
   // Rendered head centre; hit overrides the species head radius and torso top (scale 1) for rigs that differ.
-  pose?: {t:number, x:number, y:number, z:number, hit?:{r:number, top:number}}
+  // neck: animated shoulder-line height, so the torso volume follows hunched shoulders.
+  pose?: {t:number, x:number, y:number, z:number, neck?:number, hit?:{r:number, top:number}}
   get spec(){return species[this.model]}
   get scale(){return this.spec.scale}
   health:number

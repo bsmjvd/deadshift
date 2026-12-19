@@ -8,6 +8,7 @@ import {Enemy} from './sim/enemy'
 import {prepare,finish,profile} from './sim/progression'
 import {Menus,type Screen} from './ui/menus'
 import {hud} from './ui/hud'
+import {overlays} from './ui/overlays'
 import {snapshot} from './render/thumbs'
 import {weapons} from './sim/weapons'
 
@@ -42,6 +43,7 @@ let quiet=0
 function run(reset:boolean){
   clearTimeout(quiet)
   if(reset){game=new Game(profile.difficulty);prepare(game)}
+  game.assist=profile.assist
   game.sound=audio.play.bind(audio);audio.start()
   void view.renderer.domElement.requestPointerLock()?.catch(()=>{
     audio.pause(true)
@@ -75,6 +77,8 @@ window.onkeydown=e=>{
   if(e.repeat&&keys.has(code))return
   keys.add(code)
   if(code==='KeyR')game.reload()
+  if(code==='KeyV')game.knife()
+  if(code==='KeyF')game.inspect()
   if(code==='KeyE'){
     if(game.director.wait>0)stop('shop')
     else {game.message='Shop opens between waves';game.messageUntil=game.time+1.4}
@@ -82,11 +86,26 @@ window.onkeydown=e=>{
   if(/^Digit[1-9]$/.test(code))game.select(+code.slice(-1)-1)
 }
 window.onkeyup=e=>keys.delete(canonical(e.code)??'')
+// Scroll cycles through owned guns; the gap keeps one trackpad flick from skipping several.
+let wheelAt=0
+window.addEventListener('wheel',e=>{
+  if(!playing||!e.deltaY||performance.now()-wheelAt<150)return
+  wheelAt=performance.now()
+  const n=game.owned.length,step=e.deltaY>0?1:-1
+  for(let i=1;i<n;i++){const s=(game.guns.slot+step*i+n)%n;if(game.owned[s]){game.select(s);break}}
+},{passive:true})
 window.onmousemove=e=>{if(playing)game.player.look(e.movementX,e.movementY,profile.sensitivity*(1-game.guns.aim*(game.guns.slot===4?.71:.27)))}
 window.onmousedown=e=>{
   if(!playing)return
   if(!e.button){game.firing=true;game.fire()}
-  if(e.button===2)game.aiming=true
+  if(e.button===2){if(game.guns.knife)game.melee('stab');else game.aiming=true}
+}
+// Scroll wheel cycles through the owned guns and the knife (the knife sits after the last gun).
+window.onwheel=e=>{
+  if(!playing||!e.deltaY)return
+  const a=game.guns,list=[...weapons.keys()].filter(i=>game.owned[i]),at=a.knife?list.length:list.indexOf(a.slot)
+  const next=(at+(e.deltaY>0?1:-1)+list.length+1)%(list.length+1)
+  if(next===list.length){if(!a.knife)game.knife()}else game.select(list[next])
 }
 window.oncontextmenu=e=>e.preventDefault()
 // Browser shortcuts such as Ctrl+W can't be blocked, so ask before leaving a run.
@@ -108,6 +127,7 @@ function frame(time:number){
     }
     if(playing)hud(game)
     view.draw(game,dt)
+    if(playing)overlays(game,view.camera,overlay)
   }else if(time-previous>=32){
     previous=time
     if(menus.paused||menus.screen==='end'||menus.screen==='shop')view.draw(game,0)

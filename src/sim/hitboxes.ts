@@ -34,10 +34,10 @@ export function rayEnemy(e: Enemy, ox: number, oy: number, oz: number, dx: numbe
     }
   }
 
-  // Torso cylinder: vertical, centered on the enemy root. When the rendered head rises with a stride,
-  // the torso reaches up to the bottom of the head sphere so the shoulders never fall between the two.
+  // Torso cylinder: vertical, centered on the enemy root. It always reaches up to the bottom of the head
+  // sphere (rendered or fallback), so the neck and shoulders never fall between the two.
   const tr=spec.girth*scale
-  const top=Math.max(hit.top*scale, fresh?hy-hr:0)
+  const top=Math.max(hit.top*scale, hy-hr, fresh&&pose.neck||0)
   {
     const px=ox-e.x, pz=oz-e.z
     const a=dx*dx+dz*dz

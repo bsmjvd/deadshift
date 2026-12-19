@@ -47,7 +47,6 @@ h2{font-size:clamp(36px,7.4vh,90px);letter-spacing:.015em;margin:0 0 3vh}
 .mapping button,.summary div{font:600 14px Arial;text-transform:none}
 .summary div{flex-direction:column;padding:9px 0;gap:7px}
 .choices button{justify-content:center}
-.shop .options{grid-template-columns:1fr 1fr}
 .loadout .panel{width:min(760px,88vw)}
 .loadout .options{grid-template-columns:repeat(4,1fr)}
 .loadout .options button{flex-direction:column;align-items:stretch;gap:2px;padding:4px 10px 7px;font-size:clamp(14px,2.5vh,22px)}
@@ -55,8 +54,6 @@ h2{font-size:clamp(36px,7.4vh,90px);letter-spacing:.015em;margin:0 0 3vh}
 .loadout .options .gun{width:100%;height:clamp(34px,7.5vh,96px);object-fit:contain}
 .loadout .options svg.gun{padding:6% 12%}
 .loadout .options button:disabled .gun{filter:grayscale(1) brightness(.65)}
-.shop .options button:nth-child(-n+4){grid-column:span 2}
-.shop .choices{grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
 .panel button.selected{background:var(--ivory);color:#141313}
 .panel button:not(:disabled,:is(.primary,.back,.link)):hover{background:#ff6541;color:#111}
 small,kbd{font:600 13px Consolas,monospace;text-transform:uppercase;letter-spacing:.04em}

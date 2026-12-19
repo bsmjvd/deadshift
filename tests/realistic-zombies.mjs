@@ -1,12 +1,13 @@
-// node tests/quaternius-zombies.mjs (dev server on :5183)
-// Every Quaternius archetype: own rig and clips, eye rays score headshots, Chest-bone rays body hits and
-// rays 0.7 m beside the head miss while it walks; then in-game screenshots of each one walking and attacking.
+// node tests/realistic-zombies.mjs (dev server on :5183)
+// Every realistic MakeHuman archetype: own rig and clips, eye rays score headshots, mid-spine (spine02) rays body hits and
+// rays 0.7 m beside the head miss while it walks; then in-game screenshots of each one walking, attacking, falling and
+// dead, with the corpse's lowest skinned vertex checked against the ground.
 import assert from 'node:assert/strict'
 import {mkdirSync} from 'node:fs'
 import {chromium} from 'playwright'
 
 const KINDS = ['Walker', 'Runner', 'Tank', 'Spitter', 'Boss']
-const OUT = 'test-results/quaternius-zombies'
+const OUT = 'test-results/realistic-zombies'
 mkdirSync(OUT, {recursive: true})
 const browser = await chromium.launch({channel: 'chrome'})
 try {
@@ -27,7 +28,8 @@ try {
       const g = new Game(1)
       // Walkers with id % 3 === 2 render as the Baku roadworker; skip those ids.
       let e
-      do e = g.director.spawn(0, kind === 'Boss' ? -7 : -4, kind); while (e.id % 3 === 2)
+      // The Spitter spits from 15 m, so it starts beyond that to be measured walking, not mid-attack.
+      do e = g.director.spawn(0, {Boss: -7, Spitter: -17}[kind] ?? -4, kind); while (e.id % 3 === 2)
       g.enemies = [e]; e.alert = true; g.director.next = 1e9; g.items = []
       const p = g.player, keys = new Set(), v = view.camera.position.clone()
       const count = {eye: {head: 0, body: 0, miss: 0}, chest: {head: 0, body: 0, miss: 0}, side: {head: 0, body: 0, miss: 0}}
@@ -55,7 +57,7 @@ try {
           glow.getVertexPosition(i, v); v.applyMatrix4(glow.matrixWorld)
           eye.x += v.x / pos.count; eye.y += v.y / pos.count; eye.z += v.z / pos.count
         }
-        const chest = actor.root.getObjectByName('Chest').getWorldPosition(v.clone())
+        const chest = actor.root.getObjectByName('spine02').getWorldPosition(v.clone())
         info ??= {rig: actor.carrier.name, clip: actor.action.getClip().name, bones: glow.skeleton.bones.length,
           clips: view.infected.animations.filter(c => c.name.startsWith(kind + '/')).map(c => c.name.split('/')[1]).sort()}
         shoot(eye, 'eye')
@@ -73,7 +75,7 @@ try {
     assert.equal(h.rig, kind + 'Rig')
     assert.deepEqual(h.clips, ['attack1', 'attack2', 'death1', 'death2', 'hit_front', 'idle', 'run', 'stagger', 'walk'])
     assert.equal(h.eye.head, 60, kind + ' eye rays must all be headshots')
-    assert.equal(h.chest.body, 60, kind + ' Chest-bone rays must all be body hits')
+    assert.equal(h.chest.body, 60, kind + ' mid-spine rays must all be body hits')
     assert.equal(h.side.miss, 120, kind + ' rays beside the head must miss')
   }
 
@@ -104,10 +106,42 @@ try {
     }
     const walk = await shot(kind === 'Runner' ? /\/run$/ : /\/walk$/, `${kind}-walk.png`)
     const attack = await shot(/\/attack[12]$/, `${kind}-attack.png`)
-    console.log(`${kind}: captured ${walk} and ${attack}`)
+    // Kill it: screenshot mid-fall, then the corpse at rest, and measure its lowest skinned vertex.
+    // Step it back in front of the camera first, so the whole fall is in frame.
+    await page.evaluate(({id, far}) => { const g = debugGame(), e = g.enemies.find(e => e.id === id); e.x = g.player.x + .3; e.z = g.player.z - far; e.health = 0 }, {id, far: kind === 'Boss' ? 9 : 5})
+    const fall = await page.waitForFunction(id => {
+      const g = debugGame(), e = g.enemies.find(e => e.id === id)
+      g.player.health = 100
+      const a = e && view.actors.get(e)?.action
+      return a && /\/death[12]$/.test(a.getClip().name) && a.time > a.getClip().duration * .4 && a.getClip().name
+    }, id, {polling: 16})
+    await page.screenshot({path: `${OUT}/${kind}-dying.png`})
+    const rest = await page.waitForFunction(id => {
+      const e = debugGame().enemies.find(e => e.id === id)
+      const actor = e && view.actors.get(e), a = actor?.action
+      if (!a || a.time < a.getClip().duration - .01 || e.dead > 2.5) return false
+      let low = Infinity, high = -Infinity
+      const v = actor.root.position.clone()
+      actor.root.updateMatrixWorld(true)
+      actor.root.traverse(o => {
+        if (!o.isSkinnedMesh) return
+        o.skeleton.update()
+        const p = o.geometry.attributes.position
+        for (let i = 0; i < p.count; i += 3) {
+          o.getVertexPosition(i, v); v.applyMatrix4(o.matrixWorld)
+          low = Math.min(low, v.y); high = Math.max(high, v.y)
+        }
+      })
+      return {low, high, scale: e.scale}
+    }, id, {polling: 16})
+    const r = await rest.jsonValue()
+    await page.screenshot({path: `${OUT}/${kind}-dead.png`})
+    console.log(`${kind}: captured ${walk}, ${attack}, ${await fall.jsonValue()}; corpse lowest ${r.low.toFixed(3)} m, highest ${r.high.toFixed(3)} m`)
+    assert.ok(Math.abs(r.low) < .05 * r.scale, kind + ' corpse must rest on the ground, not float or sink')
+    assert.ok(r.high < .75 * r.scale, kind + ' corpse must lie down')
   }
   assert.deepEqual(errors, [])
-  console.log('PASS Quaternius archetypes: rigs, clips, hit volumes and screenshots in ' + OUT)
+  console.log('PASS realistic archetypes: rigs, clips, hit volumes, grounded corpses and screenshots in ' + OUT)
 } finally {
   await browser.close()
 }

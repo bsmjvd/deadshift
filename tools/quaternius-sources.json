@@ -63,68 +63,132 @@
       "sha256": "725f9dbac57062de4bbe34e2582672ee9665f905e62785a1b1e6bfd6e0e3e055"
     }
   },
-  "infected": {
-    "ZombieBasic": {
-      "name": "Zombie Basic, used for Walker and Runner",
-      "page": "https://quaternius.com/packs/zombieapocalypsekit.html",
-      "url": "https://asset-resources.gdevelop.io/public-resources/3D%20Zombie%20Apocalypse/Character/Zombie/21a93c153dee6a4af7825370b88583eb19a9ea080dfeeb5296f71a10eb543a5a_Zombie%20Basic.glb",
-      "sha256": "1b0460142835a2c9aeb67850116b19b0d65c52feae3b1743092c098aa7ed3537"
-    },
-    "ZombieChubby": {
-      "name": "Zombie Chubby, used for Tank and Spitter",
-      "page": "https://quaternius.com/packs/zombieapocalypsekit.html",
-      "url": "https://asset-resources.gdevelop.io/public-resources/3D%20Zombie%20Apocalypse/Character/Zombie/f39fd336427477bebbf8aaf70f7c29967b5408df32653fa2e742abe622cc4dd5_Zombie%20Chubby.glb",
-      "sha256": "6a73d5b49d83985104083f5bb8b140fbea59052d35ccb568279d77f044f2f1cf"
-    },
-    "ZombieArm": {
-      "name": "Zombie Arm, used for Boss",
-      "page": "https://quaternius.com/packs/zombieapocalypsekit.html",
-      "url": "https://asset-resources.gdevelop.io/public-resources/3D%20Zombie%20Apocalypse/Character/Zombie/73f515ed42fd2663a5d6581a901f0661e73ffedd2089934cb65f926ce8121a41_Zombie%20Arm.glb",
-      "sha256": "704431f54520431040000c1642e4dcfa78fee777bbbb127e46b3fcbee74abc59"
-    }
-  },
   "weapons": {
-    "pistol": {
-      "name": "Pistol",
-      "page": "https://poly.pizza/m/J3i9KDQ3kt",
-      "url": "https://static.poly.pizza/f5a88c73-af97-49ca-8650-4bde579d2f80.glb",
-      "sha256": "4622ab2909aa0f4e88b74a13f52f9e28183a6ff5fca5896fc7e98d44008f2148"
+    "service_pistol_gltf": {
+      "name": "Service Pistol (glTF 1k)",
+      "author": "Mateusz Sadek",
+      "license": "CC0",
+      "page": "https://polyhaven.com/a/service_pistol",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/service_pistol/service_pistol_1k.gltf",
+      "sha256": "e18f346e76187ab4b5b3b7293ec39077ad2ff508fcf561b47f93ac48957e7e50",
+      "file": "polyhaven/service_pistol/service_pistol_1k.gltf"
     },
-    "shotgun": {
-      "name": "Shotgun",
-      "page": "https://poly.pizza/m/ZmPTnh7njL",
-      "url": "https://static.poly.pizza/f71d6771-f512-4374-bd23-ba00b564db68.glb",
-      "sha256": "128a0075192f82582e2e2acc363108cabcb32335086f16b1fa2f5e1186b2ff43"
+    "service_pistol_bin": {
+      "name": "Service Pistol (geometry)",
+      "author": "Mateusz Sadek",
+      "license": "CC0",
+      "page": "https://polyhaven.com/a/service_pistol",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/service_pistol/service_pistol.bin",
+      "sha256": "a97b6d31ca8865384a76d31289017e25a326a67b3b254162b2a02ecbd97600bc",
+      "file": "polyhaven/service_pistol/service_pistol.bin"
     },
-    "rifle": {
-      "name": "Assault Rifle",
-      "page": "https://poly.pizza/m/Bgvuu4CUMV",
-      "url": "https://static.poly.pizza/9a0e478c-de82-4773-9b70-a0219bb0057c.glb",
-      "sha256": "a6b90047927c65d0026bb19b5d4625b5ed3270e4ea5e39619cc50f0770aa6259"
+    "service_pistol_diff": {
+      "name": "Service Pistol (diffuse 1k)",
+      "author": "Mateusz Sadek",
+      "license": "CC0",
+      "page": "https://polyhaven.com/a/service_pistol",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/service_pistol/service_pistol_diff_1k.jpg",
+      "sha256": "34c536275a34438b578520531868fe4cd0b9b6825b39b30092029d79f33bd718",
+      "file": "polyhaven/service_pistol/textures/service_pistol_diff_1k.jpg"
     },
-    "smg": {
-      "name": "Submachine Gun",
-      "page": "https://poly.pizza/m/nsP3JukU73",
-      "url": "https://static.poly.pizza/100fd5db-d5e8-4db7-8ad3-9a96cc217e56.glb",
-      "sha256": "c71d4c083e296cd8cbbbebb70d7016d399cd551af5aa293617443df765b54c40"
+    "service_pistol_arm": {
+      "name": "Service Pistol (AO/rough/metal 1k)",
+      "author": "Mateusz Sadek",
+      "license": "CC0",
+      "page": "https://polyhaven.com/a/service_pistol",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/service_pistol/service_pistol_arm_1k.jpg",
+      "sha256": "a1b45605ba70a8a78a5bbb14aeb4f06755ad8505a682b0e4c804b8d5bd7b347e",
+      "file": "polyhaven/service_pistol/textures/service_pistol_arm_1k.jpg"
     },
-    "sniper": {
-      "name": "Sniper Rifle",
-      "page": "https://poly.pizza/m/TKaBjAEofL",
-      "url": "https://static.poly.pizza/d9962f20-fdce-42a5-81c8-2847a4487447.glb",
-      "sha256": "7cdce34dec9a9b1aae6c9e2ef554c88ecdc19554407decc239b159e13d295f3f"
+    "service_pistol_nor": {
+      "name": "Service Pistol (normal 1k)",
+      "author": "Mateusz Sadek",
+      "license": "CC0",
+      "page": "https://polyhaven.com/a/service_pistol",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/service_pistol/service_pistol_nor_gl_1k.jpg",
+      "sha256": "e93c1cdfa5029e64ad87df4f7b2378827b01381593b98d2bec3c6d27de4aac42",
+      "file": "polyhaven/service_pistol/textures/service_pistol_nor_gl_1k.jpg"
     },
-    "revolver": {
-      "name": "Revolver",
-      "page": "https://poly.pizza/m/9C26wSpMS0",
-      "url": "https://static.poly.pizza/9e728565-67a3-44db-9567-982320abff09.glb",
-      "sha256": "3e661102b0c277625559316b6d5b6762536e70ac2b071fb9ef0f5f96f4d22158"
+    "bolt_rifle_gltf": {
+      "name": "Bolt Action Rifle 7.62 (glTF 1k)",
+      "author": "Mateusz Sadek",
+      "license": "CC0",
+      "page": "https://polyhaven.com/a/bolt_action_rifle_7_62",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/bolt_action_rifle_7_62/bolt_action_rifle_7_62_1k.gltf",
+      "sha256": "60a5c7a745625dd38275756ca359170ffadcd427827ff5a161af3149bdabb9ec",
+      "file": "polyhaven/bolt_action_rifle_7_62/bolt_action_rifle_7_62_1k.gltf"
     },
-    "burst": {
-      "name": "Bullpup",
-      "page": "https://poly.pizza/m/iKAlIbHUFD",
-      "url": "https://static.poly.pizza/44e99086-b803-4f8f-b1e4-302068cff16a.glb",
-      "sha256": "55d2040d95e550f0debd9104d8e470ae430ecf5f1fec5334bef937ff03fb61f9"
+    "bolt_rifle_bin": {
+      "name": "Bolt Action Rifle 7.62 (geometry)",
+      "author": "Mateusz Sadek",
+      "license": "CC0",
+      "page": "https://polyhaven.com/a/bolt_action_rifle_7_62",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/bolt_action_rifle_7_62/bolt_action_rifle_7_62.bin",
+      "sha256": "c9a32b6471ef08b6d901f9c1865a31c22d37b254a3f772a3c3348d0fa8203ed0",
+      "file": "polyhaven/bolt_action_rifle_7_62/bolt_action_rifle_7_62.bin"
+    },
+    "bolt_rifle_diff": {
+      "name": "Bolt Action Rifle 7.62 (diff 1k)",
+      "author": "Mateusz Sadek",
+      "license": "CC0",
+      "page": "https://polyhaven.com/a/bolt_action_rifle_7_62",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/bolt_action_rifle_7_62/bolt_action_rifle_7_62_diff_1k.jpg",
+      "sha256": "81a7a97770e7f8d5e19bb45b35d2ba97404d6bd44ab1d29487c3c3b431883c4a",
+      "file": "polyhaven/bolt_action_rifle_7_62/textures/bolt_action_rifle_7_62_diff_1k.jpg"
+    },
+    "bolt_rifle_arm": {
+      "name": "Bolt Action Rifle 7.62 (arm 1k)",
+      "author": "Mateusz Sadek",
+      "license": "CC0",
+      "page": "https://polyhaven.com/a/bolt_action_rifle_7_62",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/bolt_action_rifle_7_62/bolt_action_rifle_7_62_arm_1k.jpg",
+      "sha256": "8206367baa98eda75c09bca5c43341e382eb4365c1a08cf7abbdfaa3801c46f5",
+      "file": "polyhaven/bolt_action_rifle_7_62/textures/bolt_action_rifle_7_62_arm_1k.jpg"
+    },
+    "bolt_rifle_nor_gl": {
+      "name": "Bolt Action Rifle 7.62 (nor_gl 1k)",
+      "author": "Mateusz Sadek",
+      "license": "CC0",
+      "page": "https://polyhaven.com/a/bolt_action_rifle_7_62",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/bolt_action_rifle_7_62/bolt_action_rifle_7_62_nor_gl_1k.jpg",
+      "sha256": "cc0477d86301ea63fdd877416f80d70a9b8fe0598a8772c9cbd754b212d9c2ea",
+      "file": "polyhaven/bolt_action_rifle_7_62/textures/bolt_action_rifle_7_62_nor_gl_1k.jpg"
+    },
+    "bolt_rifle_scope_diff": {
+      "name": "Bolt Action Rifle 7.62 scope (diff 1k)",
+      "author": "Mateusz Sadek",
+      "license": "CC0",
+      "page": "https://polyhaven.com/a/bolt_action_rifle_7_62",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/bolt_action_rifle_7_62/bolt_action_rifle_7_62_accesories_diff_1k.jpg",
+      "sha256": "624908d9514c958f0f17cd967ca93a3060b613eda97d6d94bc25aa40edcaa8f9",
+      "file": "polyhaven/bolt_action_rifle_7_62/textures/bolt_action_rifle_7_62_accesories_diff_1k.jpg"
+    },
+    "bolt_rifle_scope_arm": {
+      "name": "Bolt Action Rifle 7.62 scope (arm 1k)",
+      "author": "Mateusz Sadek",
+      "license": "CC0",
+      "page": "https://polyhaven.com/a/bolt_action_rifle_7_62",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/bolt_action_rifle_7_62/bolt_action_rifle_7_62_accesories_arm_1k.jpg",
+      "sha256": "d45228bcdd1fb969f2a5fe07dacb4864c68baf27cd0bfc821ea9ae0b9f0bafed",
+      "file": "polyhaven/bolt_action_rifle_7_62/textures/bolt_action_rifle_7_62_accesories_arm_1k.jpg"
+    },
+    "bolt_rifle_scope_nor_gl": {
+      "name": "Bolt Action Rifle 7.62 scope (nor_gl 1k)",
+      "author": "Mateusz Sadek",
+      "license": "CC0",
+      "page": "https://polyhaven.com/a/bolt_action_rifle_7_62",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/bolt_action_rifle_7_62/bolt_action_rifle_7_62_accesories_nor_gl_1k.jpg",
+      "sha256": "a437112195ecebbb809d208a444e38581c769ab4849d9a714f65c1d8bde414b4",
+      "file": "polyhaven/bolt_action_rifle_7_62/textures/bolt_action_rifle_7_62_accesories_nor_gl_1k.jpg"
+    },
+    "makehuman_system_assets": {
+      "name": "MakeHuman system assets (male_generic proxy, young caucasian male skin)",
+      "author": "MakeHuman Community",
+      "license": "CC0",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+      "url": "https://files2.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+      "sha256": "b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107",
+      "file": "makehuman/makehuman_system_assets_cc0.zip"
     }
   }
 }

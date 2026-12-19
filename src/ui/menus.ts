@@ -1,13 +1,14 @@
-import {profile,available,cleared,unlockAt,save,offers,defaults} from '../sim/progression'
+import {profile,available,cleared,unlockAt,save,defaults} from '../sim/progression'
 import {difficulties} from '../sim/waves'
 import {weapons} from '../sim/weapons'
 import type {Game} from '../sim/game'
 import {icon,print} from './identity'
 import {silhouettes} from './hud'
 import {thumbs} from '../render/thumbs'
+import {shop,purchase} from './shop'
 const logo=print()
 const menu=document.querySelector('main')!
-const actions=['Forward','Back','Left','Right','Reload','Trade','Jump','Sprint','Crouch',...weapons.map((_,i)=>'Slot '+(i+1))]
+const actions=['Forward','Back','Left','Right','Reload','Trade','Jump','Sprint','Crouch',...weapons.map((_,i)=>'Slot '+(i+1)),'Knife','Inspect']
 const arrows:Record<string,string>={ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓'}
 const key=(s:string)=>arrows[s]??s.replace(/^(Digit|Key)/,'').replace(/(Left|Right)$/,'')
 const button=(id:string,text:string,cls='',disabled=false)=>`<button data-id="${id}" class="${cls}" ${disabled?'disabled':''}>${text}</button>`
@@ -35,10 +36,13 @@ export class Menus{
         case 'sound':profile.volume=profile.volume?0:.65;break
         case 'slot':profile.slot=+arg;break
         case 'quality':profile.quality=+arg;break
+        case 'assist':profile.assist=+arg;break
+        case 'bars':profile.healthBars=+arg;break
+        case 'minimap':profile.minimap=+arg;break
         case 'mode':profile.difficulty=+arg;break
         case 'bind':this.rebind=arg;break
         case 'reset':Object.assign(profile.bindings,defaults);break
-        case 'buy':offers(g)[+arg].buy();break
+        case 'buy':purchase(g,+arg);break
         case 'equip':g.select(+arg);break
         default:this.show(id as Screen);return
       }
@@ -63,6 +67,8 @@ export class Menus{
       }
       this.rebind='';this.show('controls');return
     }
+    // The trade key or Esc leaves the supply drop, like Return to street.
+    if(this.screen==='shop'&&!e.repeat&&(e.code==='Escape'||e.code===profile.bindings.KeyE)){e.preventDefault();this.run(false);return}
     if(e.code==='Escape'&&!['home','end','pause','shop'].includes(this.screen))this.show(this.paused?'pause':'home')
   }
   clear(){menu.innerHTML='';menu.className=''}
@@ -97,13 +103,13 @@ export class Menus{
       body=`<p>Mouse to look &nbsp; / &nbsp; Left click to fire &nbsp; / &nbsp; Right click to aim &nbsp; / &nbsp; Esc to pause</p><div class="mapping">${bindings.map((k,i)=>button('bind:'+k,actions[i]+'<kbd>'+(this.rebind===k?'Press key':key(p.bindings[k]))+'</kbd>')).join('')}</div><p>Select an action to change its key.</p>${button('reset','Restore defaults','back')}${back}`
     }else if(screen==='settings'){
       body=`<label>Graphics</label>${choices(['Low','Medium','High'],p.quality,'quality')}
+        <label>Aim assist</label>${choices(['Off','Low','Medium','High'],p.assist,'assist')}
+        <label>Enemy health bars</label>${choices(['Off','On'],p.healthBars,'bars')}
+        <label>Minimap</label>${choices(['Off','On'],p.minimap,'minimap')}
         <label>Sound volume</label><div class="range"><input aria-label="Sound volume" name="volume" type="range" min="0" max="1" step=".01" value="${p.volume}"><b>${Math.round(p.volume*100)}%</b></div>
         <label>Mouse sensitivity</label><div class="range"><input aria-label="Mouse sensitivity" name="sensitivity" type="range" min=".1" max="5" step=".05" value="${p.sensitivity}"><b>${p.sensitivity.toFixed(2)}</b></div>${back}`
     }else if(screen==='shop'){
-      title='Supply drop'
-      body=`<label>Wave ${g.director.wave} clear &nbsp; / &nbsp; $${g.cash}</label><div class="choices">${weapons.map((w,i)=>g.owned[i]?button('equip:'+i,w.id,i===g.guns.slot?'selected':''):'').join('')}</div>
-       <div class="options">${offers(g).map((o,i)=>button('buy:'+i,o.label+'<small>$'+o.price+'</small>','',o.disabled)).join('')}</div>
-       <p>Upgrades last until the end of this run.</p>${button('resume','Return to street','primary')}`
+      menu.innerHTML=shop(g);return
     }else if(screen==='end'){
       title=g.won?'City cleared':'You died'
       const minutes=Math.floor(g.time/60),seconds=String(Math.floor(g.time%60)).padStart(2,'0')
@@ -111,7 +117,7 @@ export class Menus{
       <p>${g.kills} kills &nbsp; / &nbsp; ${minutes}:${seconds} survived</p><div class="summary">${Object.entries(g.byType).map(([k,n])=>'<div>'+k+'<b>'+n+'</b></div>').join('')}</div>
       <p>Weapons used &nbsp; ${[...g.used].join(', ')||'None'}</p>${button('start','Restart','primary')}${button('home','Main menu','back')}`
     }else{
-      body='<label>Deadshift · City Survival</label><p>An original browser game built by Codex agents using TypeScript and Three.js.</p><p>Models, rigs and animations created with Blender. Mesh compression by glTF Transform and Meshoptimizer. Ambience, music and wave cues synthesized with Web Audio.</p><p>Recorded sounds (CC0, Freesound): michorvath, serøutōnin--deprivəd, qubodup, Shark_Anthony, db465, tonsil5, Lukeo135, Go2SleepD, angelkunev, Thanra, NicknameLarry, TheSoundBandit, florianreichelt, YannSauvin, nioczkus, SamsterBirdies, nebulasnails, Metrolynn, u1769092, Pablobd, MadPanCake, MrFossy, micahlg, vmgraw.</p><p>Street, vehicle, gun and zombie models (CC0): Quaternius.</p>'+back
+      body='<label>Deadshift · City Survival</label><p>An original browser game built by Codex agents using TypeScript and Three.js.</p><p>Models, rigs and animations created with Blender. Mesh compression by glTF Transform and Meshoptimizer. Ambience, music and wave cues synthesized with Web Audio.</p><p>Recorded sounds (CC0, Freesound): michorvath, serøutōnin--deprivəd, qubodup, Shark_Anthony, db465, tonsil5, Lukeo135, Go2SleepD, angelkunev, Thanra, NicknameLarry, TheSoundBandit, florianreichelt, YannSauvin, nioczkus, SamsterBirdies, nebulasnails, Metrolynn, u1769092, Pablobd, MadPanCake, MrFossy, micahlg, vmgraw.</p><p>Street and vehicle models (CC0): Quaternius.</p><p>Infected bodies, clothes and rig (CC0): MakeHuman Community. Zombie idle, walk, attack, run, hit and fall animations (CC0): Quaternius Universal Animation Library. Motion capture: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), created with funding from NSF EIA-0196217.</p><p>Service pistol and bolt-action rifle models, road texture (CC0, Poly Haven): Mateusz Sadek, Rob Tuytel. Arm and skin assets (CC0): MakeHuman Community.</p>'+back
     }
     menu.innerHTML='<section class="panel"><h2>'+title+'</h2>'+body+'</section>'
   }
