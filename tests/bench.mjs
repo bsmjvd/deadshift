@@ -19,7 +19,7 @@ async function open(quality){
     if(uncapped){
       const queue=[],fences=[],channel=new MessageChannel(),getContext=HTMLCanvasElement.prototype.getContext
       let gl
-      HTMLCanvasElement.prototype.getContext=function(...a){const c=getContext.apply(this,a);if(a[0]==='webgl2')gl=c;return c}
+      HTMLCanvasElement.prototype.getContext=function(...a){const c=getContext.apply(this,a);if(a[0]==='webgl2'&&(!gl||gl.isContextLost()))gl=c;return c}
       channel.port1.onmessage=()=>{
         if(fences.length>1){
           if(gl.getSyncParameter(fences[0],gl.SYNC_STATUS)!==gl.SIGNALED)return channel.port2.postMessage(0)
