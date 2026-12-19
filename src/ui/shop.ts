@@ -40,6 +40,7 @@ export function purchase(g:Game,index:number){
 }
 
 const info:Record<string,string>={}
+let home=''
 const stat=(label:string,value:string|number)=>`<div><small>${label}</small><b>${value}</b></div>`
 function weaponInfo(g:Game,i:number){
   const w=weapons[i],level=g.owned[i]?g.guns.levels[i]:0
@@ -76,21 +77,23 @@ export function shop(g:Game){
   const pips='<span class="pips">'+[0,1,2].map(n=>`<i class="${n<level?'on':''}"></i>`).join('')+'</span>'
   const next=waves[g.director.wave],counts:Record<string,number>={}
   for(const kind of next?.queue??[])counts[kind]=(counts[kind]??0)+1
-  const hint=next?`Next · Wave ${g.director.wave+1} &nbsp;<b>${next.queue.length} infected</b> &nbsp;${Object.entries(counts).map(([k,n])=>n+' '+(n>1?plural[k]:k==='Boss'?'Brute':k)).join(', ')}`:''
+  const mix=Object.entries(counts).map(([k,n])=>n+' '+(n>1?plural[k]:k==='Boss'?'Brute':k)).join(', ')
+  const hint=next?`Next · Wave ${g.director.wave+1} &nbsp;<b>${next.queue.length} infected</b> &nbsp;<span class="mix">${mix}</span>`:''
   const held=a.knife?-1:a.slot
   const toast=flash.text?`<div class="toast ${flash.ok?'ok':'no'}" role="status">${flash.text}</div>`:''
   flash={key:'',ok:false,text:''}
   const store=columns.map(col=>'<div class="col">'+col.map(([name,ids])=>`<div class="cat">${name}</div>`+ids.map(card).join('')).join('')+'</div>').join('')
   const gearCol=`<div class="col gearcol"><div class="cat">Gear</div>
-    ${gear('upgrade',a.current.name,level===3?'Damage fully upgraded':`Damage +25% · level ${level}/3`,level===3,'MAX',pips,`Permanently raises ${a.current.name} damage by 25% for this run. Level ${level} of 3.`)}
+    ${gear('upgrade',a.current.name,level===3?'Damage maxed':`Damage +25% · ${level}/3`,level===3,'MAX',pips,`Permanently raises ${a.current.name} damage by 25% for this run. Level ${level} of 3.`)}
     ${gear('armor','Armor +40',`Armor ${Math.round(p.armor)} / 100`,armorState,'Full','','Absorbs incoming damage before health. Caps at 100.')}
     ${gear('health','Health +40',`Health ${Math.round(p.health)} / 100`,healthState,'Full','','Restores 40 health. Caps at 100.')}
-    ${gear('refill','Refill reserves',refillFull?'All reserves full':'Tops up every owned gun',refillFull,'Full','','Refills the reserve ammo of every weapon you own.')}</div>`
+    ${gear('refill','Refill reserves',refillFull?'All reserves full':'Tops up owned guns',refillFull,'Full','','Refills the reserve ammo of every weapon you own.')}</div>`
   const first=held>=0?weaponInfo(g,held):`<h3>Wraith Karambit<span>Melee</span></h3><p>Your knife is always with you.</p>`
+  home=first
   return `<section class="panel"><header class="bar">
       <div class="title"><h2>Supply drop</h2><span>Wave ${g.director.wave} cleared</span></div>
-      <div class="hint">${hint}</div>
-      <div class="cash"><small>Cash</small><b>$${cash}</b></div>${toast}
+      <div class="hintbox"><div class="hint">${hint}</div>${toast}</div>
+      <div class="cash"><small>Cash</small><b>$${cash}</b></div>
     </header>
     <div class="store">${store}${gearCol}</div>
     <footer class="foot">
@@ -105,7 +108,13 @@ const main=document.querySelector('main')!
 function show(e:Event){
   if(main.className!=='shop')return
   const box=main.querySelector('.detail'),id=(e.target as Element).closest?.('button')?.getAttribute('data-id')
-  if(box&&id&&info[id]&&box.getAttribute('data-for')!==id){box.innerHTML=info[id];box.setAttribute('data-for',id)}
+  const key=id&&info[id]?id:''
+  if(box&&box.getAttribute('data-for')!==key){box.innerHTML=key?info[key]:home;box.setAttribute('data-for',key)}
 }
+// The toast's animation ends, then removed, so the wave hint underneath returns (and stays stable between purchases).
+main.addEventListener('animationend',e=>{
+  const t=e.target as HTMLElement
+  if(t.classList?.contains('toast'))t.remove()
+})
 main.addEventListener('mouseover',show)
 main.addEventListener('focusin',show)

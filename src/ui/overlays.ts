@@ -25,7 +25,7 @@ function prerender(){
   const x=c.getContext('2d')!
   x.scale(PPM,PPM);x.translate(EDGE,EDGE)
   // Streets: everything inside the perimeter walls.
-  x.fillStyle='#3b3f40';x.fillRect(-45,-45,90,90)
+  x.fillStyle='#3f4649';x.fillRect(-45,-45,90,90)
   // Lane markings on the two main avenues.
   x.strokeStyle='#ffbc5640';x.lineWidth=.35;x.setLineDash([2,2])
   x.beginPath();x.moveTo(0,-45);x.lineTo(0,45);x.moveTo(-45,0);x.lineTo(45,0);x.stroke()
@@ -37,12 +37,12 @@ function prerender(){
   }
   for(const b of buildings){
     x.fillStyle='#16191a';x.fillRect(b.x-b.w/2,b.z-b.d/2,b.w,b.d)
-    x.strokeStyle='#6d6f6a';x.lineWidth=.45;x.strokeRect(b.x-b.w/2+.2,b.z-b.d/2+.2,b.w-.4,b.d-.4)
+    x.strokeStyle='#7a7d77';x.lineWidth=.45;x.strokeRect(b.x-b.w/2+.2,b.z-b.d/2+.2,b.w-.4,b.d-.4)
   }
   // Perimeter walls.
   x.strokeStyle='#0c0d0e';x.lineWidth=2;x.strokeRect(-46,-46,92,92)
-  // Spawn entrances, subtle red rings.
-  x.strokeStyle='#ff452966';x.lineWidth=.5
+  // Spawn entrances: faint gold rings. Red is kept for live enemies so dots stay readable.
+  x.strokeStyle='#ffbc5638';x.lineWidth=.5
   for(const [ex,ez] of entries){x.beginPath();x.arc(ex,ez,1.4,0,Math.PI*2);x.stroke()}
   return c
 }
@@ -104,7 +104,7 @@ function healthBars(g:Game,camera:PerspectiveCamera){
     const sx=(v.x+1)*W/2,sy=(1-v.y)*H/2
     const ppm=focal/Math.max(d,.5)
     const w=Math.round(Math.max(30*ratio,Math.min(84*ratio,(e.model==='Boss'?1.3:.78)*e.scale*ppm)))
-    const h=Math.round(Math.max(3*ratio,Math.min(6*ratio,w*.075)))
+    const h=Math.round(Math.max(4*ratio,Math.min(7*ratio,w*.08)))
     const left=Math.round(sx-w/2),top=Math.round(sy-h/2),f=Math.max(0,e.health/e.max)
     bx.globalAlpha=alpha
     bx.fillStyle='#101213d9';bx.fillRect(left-ratio,top-ratio,w+2*ratio,h+2*ratio)
@@ -161,22 +161,25 @@ function minimap(g:Game){
     rx.lineWidth=ratio
     rx.beginPath()
     if(d<=RADIUS){
-      x=c+x*d*k;y=c+y*d*k
+      // Dots stop short of the rim so the border never clips a marker.
+      const dd=Math.min(d*k,r-(boss?5:3.6)*ratio)
+      x=c+x*dd;y=c+y*dd
       rx.arc(x,y,(boss?5:e.model==='Tank'?3.6:2.8)*ratio,0,Math.PI*2)
     }else{
-      // Rim pip: a small triangle pointing outward.
-      const rr=r-4*ratio,ox=c+x*rr,oy=c+y*rr,t=(boss?6:3.6)*ratio
+      // Rim pip: a small triangle pointing outward. Bigger enemies sit further in so the tip stays inside the ring.
+      const rr=r-(boss?6:4)*ratio,ox=c+x*rr,oy=c+y*rr,t=(boss?6:3.6)*ratio
       rx.moveTo(c+x*(rr+t*.9),c+y*(rr+t*.9));rx.lineTo(ox-y*t*.7,oy+x*t*.7);rx.lineTo(ox+y*t*.7,oy-x*t*.7);rx.closePath()
     }
     rx.fill();rx.stroke()
     if(boss&&d<=RADIUS){rx.beginPath();rx.arc(x,y,8*ratio,0,Math.PI*2);rx.strokeStyle='#ff452999';rx.stroke()}
   }
   rx.restore()
-  // Rim, north tick and player arrow.
+  // Rim, north tick and player arrow. The N sits clear of the rim pips and gets a dark edge over the map.
   rx.beginPath();rx.arc(c,c,r,0,Math.PI*2);rx.lineWidth=1.5*ratio;rx.strokeStyle='#f4f0df4d';rx.stroke()
-  const nx=c-sin*(r-5*ratio),ny=c-cos*(r-5*ratio)
-  rx.fillStyle='#ffbc56';rx.font=`700 ${Math.round(9*ratio)}px Arial,sans-serif`;rx.textAlign='center';rx.textBaseline='middle'
-  rx.fillText('N',nx,ny)
+  const nx=c-sin*(r-11*ratio),ny=c-cos*(r-11*ratio)
+  rx.font=`700 ${Math.round(9*ratio)}px Arial,sans-serif`;rx.textAlign='center';rx.textBaseline='middle'
+  rx.lineWidth=2*ratio;rx.strokeStyle='#101213';rx.strokeText('N',nx,ny)
+  rx.fillStyle='#ffbc56';rx.fillText('N',nx,ny)
   const a=6*ratio
   rx.beginPath();rx.moveTo(c,c-a*1.3);rx.lineTo(c+a*.8,c+a);rx.lineTo(c,c+a*.45);rx.lineTo(c-a*.8,c+a);rx.closePath()
   rx.fillStyle='#f4f0df';rx.fill();rx.lineWidth=ratio;rx.strokeStyle='#101213';rx.stroke()

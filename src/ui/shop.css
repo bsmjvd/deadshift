@@ -3,17 +3,20 @@ main.shop{justify-content:center;background:radial-gradient(ellipse at 50% 40%,#
 main.shop .panel{--gold:#ffc83d;--edge:#ffffff26;--hot:#ff643f;margin:0;width:min(1560px,95vw);height:min(94vh,980px);max-height:none;overflow:hidden;padding:0;
   display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:clamp(8px,2vh,22px)}
 
-main.shop .bar{position:relative;display:grid;grid-template-columns:auto 1fr auto;align-items:end;gap:2.5vw;padding-bottom:clamp(6px,1.4vh,14px);border-bottom:2px solid #ff4529}
-main.shop .title{display:flex;align-items:baseline;gap:1.2vw}
+main.shop .bar{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:end;gap:2.5vw;padding-bottom:clamp(6px,1.4vh,14px);border-bottom:2px solid #ff4529}
+main.shop .title{display:flex;align-items:baseline;gap:1.2vw;min-width:0}
 main.shop h2{margin:0;font-size:clamp(30px,6.4vh,72px);text-shadow:0 3px 10px #000}
 main.shop .title span{font:bold clamp(12px,1.9vh,20px) Arial;letter-spacing:.14em;text-transform:uppercase;color:#ff8159;white-space:nowrap}
-main.shop .hint{justify-self:center;font:clamp(12px,1.75vh,18px) Arial;letter-spacing:.06em;color:#d9d6cc;text-transform:uppercase;padding-bottom:.35em;text-align:center}
+main.shop .hintbox{position:relative;align-self:end;justify-self:stretch;display:flex;justify-content:center;min-width:0}
+main.shop .hintbox:has(.toast) .hint{visibility:hidden}
+main.shop .hint{min-width:0;max-width:100%;font:clamp(12px,1.75vh,18px) Arial;letter-spacing:.06em;color:#d9d6cc;text-transform:uppercase;padding-bottom:.35em;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 main.shop .hint b{color:var(--ivory)}
 main.shop .cash{display:flex;align-items:baseline;gap:.6em;padding:.15em .7em .1em;background:#ffc83d14;border:1px solid #ffc83d66}
 main.shop .cash small{color:#e8c46a;font-size:clamp(11px,1.6vh,15px)}
 main.shop .cash b{font:normal clamp(30px,6.2vh,70px)/1 var(--display);color:var(--gold);letter-spacing:.03em;text-shadow:0 0 18px #ffb10055}
-main.shop .toast{position:absolute;right:0;top:100%;margin-top:6px;z-index:2;padding:.45em .9em;font:bold clamp(12px,1.8vh,17px) Arial;letter-spacing:.05em;text-transform:uppercase;
-  background:#16200f;border:1px solid #8be06a;color:#d6ffc6;animation:shop-toast 2.2s ease-out forwards;pointer-events:none}
+/* Purchase feedback sits over the wave hint inside the header, so it never covers a column heading or card. */
+main.shop .toast{position:absolute;left:50%;bottom:0;transform:translateX(-50%);max-width:100%;z-index:2;padding:.45em .9em;font:bold clamp(12px,1.8vh,17px) Arial;letter-spacing:.05em;text-transform:uppercase;
+  background:#16200f;border:1px solid #8be06a;color:#d6ffc6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 6px 18px #000a;animation:shop-toast 2.2s ease-out forwards;pointer-events:none}
 main.shop .toast.no{background:#2a0f0c;border-color:#ff4a3d;color:#ffc9c2}
 main.shop .toast b{color:#fff}
 
@@ -25,12 +28,12 @@ main.shop .gearcol{padding-left:clamp(8px,1.1vw,20px);border-left:1px solid var(
 
 /* Weapon cards */
 main.shop .panel .card,main.shop .panel .gear{position:relative;flex:1 1 0;min-height:0;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:clamp(1px,.5vh,6px);
-  padding:clamp(5px,1.2vh,14px) clamp(8px,.9vw,16px);background:linear-gradient(170deg,#262a2ef2,#14171af2);border:1px solid var(--edge);color:var(--ivory);
+  padding:clamp(5px,1.2vh,14px) clamp(7px,.85vw,16px);background:linear-gradient(170deg,#262a2ef2,#14171af2);border:1px solid var(--edge);color:var(--ivory);
   text-transform:none;font:inherit;text-align:left;transition:border-color .15s,box-shadow .15s,transform .15s,background-color .15s}
 main.shop .panel .card .gun{flex:1 1 0;min-height:0;width:100%;object-fit:contain;filter:drop-shadow(0 6px 6px #000a)}
 main.shop .panel .card svg.gun{padding:4% 10%;color:#cfcabb}
 main.shop .name{font:normal clamp(15px,2.6vh,28px)/1 var(--display);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-main.shop .line{font:600 clamp(10px,1.45vh,14px) Consolas,monospace;letter-spacing:.03em;color:#b9b5aa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+main.shop .line{font:600 clamp(10px,1.45vh,14px) Consolas,monospace;letter-spacing:.01em;color:#b9b5aa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 main.shop .price{display:flex;align-items:baseline;justify-content:space-between;gap:.5em;padding-top:clamp(2px,.6vh,6px);border-top:1px solid #ffffff1a;white-space:nowrap}
 main.shop .cost{font:normal clamp(17px,2.9vh,32px)/1 var(--display);letter-spacing:.04em;color:var(--gold)}
 main.shop .cost.short{color:#ff5a48}
@@ -49,12 +52,13 @@ main.shop .panel .equipped,main.shop .panel .equipped:hover{border:2px solid var
 main.shop .equipped .tag{background:var(--hot)}
 main.shop .equipped .cost{color:#ffb39e}
 
-/* Gear cards */
-main.shop .panel .gear{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:clamp(8px,.8vw,14px);row-gap:2px;align-content:center;align-items:center}
-main.shop .gear svg{grid-row:span 2;width:clamp(26px,5vh,52px);height:clamp(26px,5vh,52px);color:var(--hot)}
-main.shop .gear .name{font-size:clamp(14px,2.3vh,25px);display:flex;align-items:center;gap:.5em;min-width:0}
-main.shop .gear .line{grid-column:2}
-main.shop .gear .price{grid-column:3;grid-row:1/span 2;flex-direction:column;align-items:flex-end;border:none;padding:0;gap:2px}
+/* Gear cards: icon and text on top, price row across the full card like the weapon cards. */
+main.shop .panel .gear{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto;column-gap:clamp(8px,.8vw,14px);row-gap:1px;align-content:center;align-items:center}
+main.shop .gear svg{grid-column:1;grid-row:1 / span 2;width:clamp(26px,5vh,52px);height:clamp(26px,5vh,52px);color:var(--hot)}
+main.shop .gear .name{grid-column:2;grid-row:1;font-size:clamp(14px,2.3vh,25px);display:flex;align-items:center;justify-content:space-between;gap:.5em;min-width:0}
+main.shop .gear .pips{flex:none}
+main.shop .gear .line{grid-column:2;grid-row:2}
+main.shop .gear .price{grid-column:1 / -1;grid-row:3;flex-direction:row;align-items:baseline;justify-content:space-between;gap:.5em;border:none;border-top:1px solid #ffffff1a;padding:clamp(2px,.6vh,6px) 0 0;margin-top:clamp(4px,1vh,10px)}
 main.shop .gear .need{font-size:clamp(9px,1.25vh,12px)}
 main.shop .panel .gear.maxed{cursor:default;background:linear-gradient(170deg,#1d2320f0,#121614f0);border-color:#8be06a55}
 main.shop .gear.maxed svg{color:#8be06a}
@@ -71,7 +75,7 @@ main.shop .panel .deny{animation:shop-deny .35s}
 @keyframes shop-flash{0%{box-shadow:0 0 0 3px #8be06a,0 0 40px #8be06a;background-color:#8be06a55}100%{box-shadow:none}}
 @keyframes shop-stamp{0%{opacity:0;transform:scale(1.4)}15%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0}}
 @keyframes shop-deny{25%{transform:translateX(-6px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
-@keyframes shop-toast{0%{opacity:0;transform:translateY(-6px)}10%,75%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes shop-toast{0%{opacity:0;transform:translate(-50%,-6px)}10%,75%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,0)}}
 
 /* Detail readout and exit */
 main.shop .foot{position:relative;inset:auto;bottom:auto;margin:0;height:auto;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2vw;align-items:center;padding-top:clamp(6px,1.4vh,14px);padding-bottom:1px;border-top:1px solid var(--edge)}
@@ -90,5 +94,6 @@ main.shop .panel .primary{margin:0;width:auto;min-width:0;height:clamp(34px,7vh,
 main.shop .go p{margin:0;font:bold clamp(10px,1.4vh,13px) Arial;letter-spacing:.08em;text-transform:uppercase;color:#bdb9ae}
 main.shop .go kbd{font-size:.95em;padding:1px 5px}
 main.shop .lock-error{position:absolute;right:0;bottom:-1.6em;margin:0}
+@media(max-width:1199px){main.shop .hint .mix{display:none}}
 @media(max-width:1100px){main.shop .stats div:nth-child(n+6){display:none}}
 @media(prefers-reduced-motion:reduce){main.shop .panel .flash,main.shop .panel .flash:after,main.shop .panel .deny,main.shop .toast{animation:none}}
