@@ -28,9 +28,8 @@ TEX = int(os.environ.get('KNIFE_TEX') or 1024)
 SAMPLES = int(os.environ.get('KNIFE_SAMPLES') or 18)
 EMIT_STRENGTH = float(os.environ.get('KNIFE_EMIT') or 3.5)
 
-args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
-OUT = Path(args[args.index('--out') + 1]).resolve() if '--out' in args else Path('.cache/knife/knife.glb').resolve()
-PREVIEW = '--no-preview' not in args and not os.environ.get('KNIFE_NO_PREVIEW')
+# Imported by weapons.py: the knife joins the guns in weapons.glb. Standalone, the main block below
+# runs the same builder, exports it and renders the four-view preview sheet.
 
 
 # ---------------------------------------------------------------- geometry
@@ -597,21 +596,40 @@ def render_preview(mesh, out_png):
     print('PREVIEW', out_png)
 
 
-# ---------------------------------------------------------------- main
-begin()
-NOBAKE = bool(os.environ.get('KNIFE_NOBAKE'))
-parts = build_parts()
-print('KNIFE parts', ' '.join(f'{o.name}:{gunkit.tris(o)}' for o in parts))
-knife, mesh, mats = build(parts)
-unwrap(mesh)
-print('KNIFE tris', gunkit.tris(mesh), 'verts', len(mesh.data.vertices))
-if not NOBAKE:
-    bake(mesh, mats)
-    clear_attributes(mesh)
-low = add_lod(mesh, knife)
-print('KNIFE LOD1 tris', gunkit.tris(low))
-if not NOBAKE:
-    export(OUT)
-    print('GLB', OUT, OUT.stat().st_size, 'bytes')
-if PREVIEW:
-    render_preview(mesh, Path('docs/asset-previews/knife.png').resolve())
+# ---------------------------------------------------------------- build entry
+def make_knife(bake_atlas=True, lod=True):
+    """Build the Wraith Karambit in the current scene (knife root empty -> knife_frame mesh).
+
+    `bake_atlas=False` leaves the procedural shader materials in place (fast look-dev);
+    `lod=False` skips the 40% decimated knife_LOD1. Returns (root, frame, low, materials)."""
+    parts = build_parts()
+    print('KNIFE parts', ' '.join(f'{o.name}:{gunkit.tris(o)}' for o in parts))
+    root, mesh, mats = build(parts)
+    unwrap(mesh)
+    print('KNIFE tris', gunkit.tris(mesh), 'verts', len(mesh.data.vertices))
+    if bake_atlas:
+        bake(mesh, mats)
+        clear_attributes(mesh)
+    low = add_lod(mesh, root) if lod else None
+    if low is not None:
+        print('KNIFE LOD1 tris', gunkit.tris(low))
+    return root, mesh, low, mats
+
+
+def main():
+    args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+    out = Path(args[args.index('--out') + 1]).resolve() if '--out' in args else Path('.cache/knife/knife.glb').resolve()
+    preview = '--no-preview' not in args and not os.environ.get('KNIFE_NO_PREVIEW')
+    nobake = bool(os.environ.get('KNIFE_NOBAKE'))
+    begin()
+    root, mesh, low, mats = make_knife(bake_atlas=not nobake)
+    if not nobake:
+        export(out)
+        print('GLB', out, out.stat().st_size, 'bytes')
+    if preview:
+        sheet = args[args.index('--preview') + 1] if '--preview' in args else 'docs/asset-previews/knife.png'
+        render_preview(mesh, Path(sheet).resolve())
+
+
+if __name__ == '__main__':
+    main()

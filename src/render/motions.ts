@@ -172,4 +172,9 @@ export const motions:Record<string,Motion>={
       {node:'slide',keys:[home(0),home(.87),K(.9,'',[0,0,.07]),home(.93),home(1)]},
     ],
   },
+  knife:{
+    // The Wraith Karambit rests low right, its flat turned toward the camera. Slash, stab and the 2.2 s
+    // inspect flourish are procedural (src/render/viewmodel.ts) from the sim's swing/cooldown/inspect state.
+    hip:[.135,-.19,-.315],hipRot:[.12,.62,-.38],drop:0,hold:[],reload:[],
+  },
 }

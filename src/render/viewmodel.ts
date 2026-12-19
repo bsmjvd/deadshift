@@ -1,16 +1,22 @@
 import * as T from 'three'
 import type {GLTF} from 'three/addons/loaders/GLTFLoader.js'
 import type {Game} from '../sim/game'
+import {knife as knifeSpec} from '../sim/weapons'
 import {motions,type Track} from './motions'
 
 const HIP=[.13,-.222,-.405] as const,NONE=[0,0,0] as const,FADE=.06,SETTLE=.2,EMPTY:readonly number[]=[]
 // A compiled track: the node it moves and, per key, its anchor and the 7 numbers (t, pos, rot).
 type Anchor={node:T.Object3D|null,kind:0|1|2|3|4}   // 0 own rest, 1 current, 2 rest of node, 3 own rest + node displacement, 4 held-magazine hand
 type Compiled={node:T.Object3D,keys:Float32Array,anchors:Anchor[]}
-type Rig={gun:T.Object3D,nodes:T.Object3D[],reload:Compiled[],cycle:Compiled[],fire?:{node:T.Object3D,v:number[]},arm:T.Object3D,held:T.Object3D,armMats:T.Material[],heldMats:T.Material[],tube?:{raise:Compiled[],insert:Compiled[],pump:Compiled[]}}
+type Rig={gun:T.Object3D,frame?:T.Object3D,nodes:T.Object3D[],reload:Compiled[],cycle:Compiled[],fire?:{node:T.Object3D,v:number[]},arm?:T.Object3D,held?:T.Object3D,armMats:T.Material[],heldMats:T.Material[],tube?:{raise:Compiled[],insert:Compiled[],pump:Compiled[]}}
 const rest=(o:T.Object3D)=>o.userData.rest as {p:T.Vector3,r:T.Euler}
 const smooth=(x:number)=>x*x*(3-2*x)
 const held=new T.Vector3()
+const clamp01=(x:number)=>x<0?0:x>1?1:x
+// Smooth bump: 0 before a, rises a..b, holds b..c, falls c..d, 0 after d (knife swing envelopes).
+const bell=(x:number,a:number,b:number,c:number,d:number)=>x<=a||x>=d?0:x<b?smooth((x-a)/(b-a)):x<=c?1:smooth((d-x)/(d-c))
+// Eased 0..1 ramp across a..b (the inspect spin clock).
+const glide=(x:number,a:number,b:number)=>smooth(clamp01((x-a)/(b-a)))
 
 export class Viewmodel {
   root:T.Group
@@ -24,14 +30,20 @@ export class Viewmodel {
   shotAt=-9
   settle=0
   last=0
+  // Knife inspect flourish: progress 0..1 while a.inspect runs, plus a short fade when it is cancelled.
+  inspectP=0
+  inspectFade=0
   constructor(readonly source:GLTF){
     const root=this.root=source.scene
     for(const m of root.children){
       const motion=motions[m.name]
       if(!motion)continue
       const get=(n:string)=>n==='gun'?m:root.getObjectByName(m.name+'_'+n)
-      this.parts.set(m.name,{mag:get('mag')!,bolt:get('slide')!})
+      const mag=get('mag'),bolt=get('slide')
+      if(mag&&bolt)this.parts.set(m.name,{mag,bolt})
       const nodes=new Set<T.Object3D>([m])
+      const frame=get('frame')
+      if(frame)nodes.add(frame)
       const compile=(tracks:readonly Track[])=>tracks.map(track=>{
         const node=get(track.node)
         if(!node)throw new Error(`weapons.glb has no ${m.name}_${track.node}`)
@@ -47,11 +59,13 @@ export class Viewmodel {
         })
         return {node,keys,anchors}
       })
-      const rig:Rig={gun:m,nodes:[],reload:compile(motion.reload),cycle:compile(motion.cycle??[]),arm:get('arm_l')!,held:get('arm_l_mag')!,armMats:[],heldMats:[],
+      const arm=get('arm_l'),held=get('arm_l_mag')
+      const rig:Rig={gun:m,frame:get('frame'),nodes:[],reload:compile(motion.reload),cycle:compile(motion.cycle??[]),arm,held,armMats:[],heldMats:[],
         tube:motion.tube&&{raise:compile(motion.tube.raise),insert:compile(motion.tube.insert),pump:compile(motion.tube.pump)}}
       // The two off-hand meshes cross-fade (~60 ms) when the hand takes or lets go of the magazine, so each
       // gets its own copy of the arm material; transparent with depth writes kept, opacity 1 the rest of the time.
-      for(const [node,list] of [[rig.arm,rig.armMats],[rig.held,rig.heldMats]] as const)node.traverse(o=>{
+      // One-handed weapons (the knife) have no arm_l / held: their knife_arm_r just rides on the knife root.
+      for(const [node,list] of [[arm,rig.armMats],[held,rig.heldMats]] as const)if(node)node.traverse(o=>{
         const mesh=o as T.Mesh
         if(!mesh.isMesh)return
         const mat=(mesh.material as T.Material).clone();mat.transparent=true;mesh.material=mat;list.push(mat)
@@ -136,18 +150,66 @@ export class Viewmodel {
   // Hides the weapon, not the root: the muzzle light stays in the scene so lit shaders keep one variant.
   update(g:Game,menu:boolean){
     const a=g.guns,w=a.current,t=g.time,bob=g.player.moving?.009:.002,hip=1-a.aim
-    const root=this.root,hide=menu||a.aim>.88&&w.id==='sniper'
-    for(let i=0;i<root.children.length;i++){const m=root.children[i];m.visible=!hide&&m.name===w.id}
-    const rig=this.rigs.get(w.id)!,motion=motions[w.id],h=motion.hip??HIP
+    const knifeOn=a.knife,id=knifeOn?'knife':w.id
+    let spin=0
+    const root=this.root,hide=menu||!knifeOn&&a.aim>.88&&w.id==='sniper'
+    for(let i=0;i<root.children.length;i++){const m=root.children[i];m.visible=!hide&&m.name===id}
+    const rig=this.rigs.get(id)!,motion=motions[id],h=motion.hip??HIP
     if(g.shots!==this.shots){
       this.until=g.shots?t+.05:0;this.shots=g.shots;this.shotAt=g.shots?t:-9
       this.flash.material.rotation=Math.random()*7;this.flash.scale.setScalar((w.pellets>1?.36:.24)+Math.random()*.08)
     }
-    // The reload rides on the weapon node; the root keeps hip sway, aim and recoil.
-    root.position.set((h[0]+bob*Math.sin(t*8))*hip,h[1]*hip-(w.sight+(motion.drop??.011))*a.aim+bob*Math.cos(t*16)*hip-a.swap,h[2]*hip+(motion.ads??h[2])*a.aim+a.kick)
-    const r=motion.hipRot??NONE
-    root.rotation.set(a.kick*1.55+(.045+r[0])*hip,(.075+r[1])*hip,(r[2]-.05)*hip)
+    // The weapon rides on the glTF scene root in camera space: the guns get hip sway, aim and recoil on the
+    // root and their reload on the weapon node; the knife gets its rest pose, sway, swap drop, slash, stab and
+    // inspect spin here. Everything is scalar maths into the existing vectors, so the frame loop stays
+    // allocation free.
+    if(knifeOn){
+      const dt=Math.min(.1,Math.max(0,t-this.last))
+      if(a.inspect>0){this.inspectP=1-a.inspect/knifeSpec.inspect;this.inspectFade=1}
+      else if(this.inspectFade>0)this.inspectFade=Math.max(0,this.inspectFade-dt*8)
+      let kx=0,ky=0,kz=0,krx=0,kry=0,krz=0
+      // Inspect: raise the blade toward the middle of the screen and twirl it a full turn around the
+      // handle/blade axis (the knife_frame's local z, applied after the node reset below) so the arm stays
+      // put while the blade flashes round; a cancel fades the lingering pose out quickly.
+      const kf=this.inspectFade
+      if(kf>0){
+        const q=this.inspectP,up=bell(q,.02,.16,.78,.97)*kf
+        spin=Math.PI*2*glide(q,.16,.80)*kf
+        kx-=.06*up;ky+=.08*up;kz+=.025*up
+        krx+=.05*up;kry-=.08*up;krz-=.10*up
+      }
+      // Slash (0.45 s) and stab (1 s) follow the sim's swing clock: wind-up, swing/thrust, recover to rest.
+      if(a.swap<=0){
+        const kind=a.swing,dur=kind==='slash'?knifeSpec.slash.cooldown:kind==='stab'?knifeSpec.stab.cooldown:0
+        const u=dur>0?(t-a.swingAt)/dur:2
+        if(u>=0&&u<1){
+          if(kind==='slash'){
+            const wind=bell(u,.02,.10,.14,.26),sweep=bell(u,.14,.36,.44,.96)
+            kx+=.04*wind-.30*sweep;ky+=.028*wind+.05*sweep;kz+=.02*wind-.09*sweep
+            krx+=-.18*wind+.32*sweep;kry+=.30*wind-.95*sweep;krz+=.16*wind+.92*sweep
+          }else{
+            const wind=bell(u,.02,.09,.12,.22),thrust=bell(u,.12,.22,.32,.86)
+            kx+=.05*wind-.09*thrust;ky+=.024*wind+.07*thrust;kz+=.05*wind-.17*thrust
+            krx+=-.26*wind+.36*thrust;kry+=.16*wind-.24*thrust;krz+=.14*wind-.18*thrust
+          }
+        }
+      }
+      root.position.set(h[0]+bob*Math.sin(t*8)*.7+kx,h[1]+bob*Math.cos(t*16)*.7-a.swap+ky,h[2]+kz)
+      const r=motion.hipRot??NONE
+      root.rotation.set(r[0]+krx,r[1]+kry,r[2]+krz)
+    }else{
+      this.inspectP=this.inspectFade=0
+      root.position.set((h[0]+bob*Math.sin(t*8))*hip,h[1]*hip-(w.sight+(motion.drop??.011))*a.aim+bob*Math.cos(t*16)*hip-a.swap,h[2]*hip+(motion.ads??h[2])*a.aim+a.kick)
+      const r=motion.hipRot??NONE
+      root.rotation.set(a.kick*1.55+(.045+r[0])*hip,(.075+r[1])*hip,(r[2]-.05)*hip)
+    }
     for(let i=0;i<rig.nodes.length;i++){const n=rig.nodes[i],r=rest(n);n.position.copy(r.p);n.rotation.copy(r.r)}
+    // Knife inspect twirl: the frame mesh's pivot is its quantisation centre, not the grip, so orbit that
+    // centre round the blade axis (local z) through the grip while rolling the mesh the same amount.
+    if(knifeOn&&rig.frame&&spin){
+      const f=rig.frame,p=rest(f).p,c=Math.cos(spin),s=Math.sin(spin)
+      f.position.set(p.x*c-p.y*s,p.x*s+p.y*c,p.z);f.rotation.z=spin
+    }
     const cycle=(t-this.shotAt)*w.rpm/60
     let p=a.reload?1-a.reload/a.total:-1,clip=rig.reload,win:readonly number[]=motion.hold,span=a.total
     // Tube reloads follow the sim: raise, one insert per shell being loaded, then the pump if the tube was empty
@@ -168,7 +230,8 @@ export class Viewmodel {
     let fade=0
     const d=FADE/span
     for(let i=0;i<win.length;i+=2)fade=Math.max(fade,Math.min(1,Math.max(0,(p-win[i])/d+.5),Math.max(0,(win[i+1]-p)/d+.5)))
-    rig.held.visible=fade>0;rig.arm.visible=fade<1&&(!motion.hideArm||a.reload>0)
+    if(rig.held)rig.held.visible=fade>0
+    if(rig.arm)rig.arm.visible=fade<1&&(!motion.hideArm||a.reload>0)
     for(let i=0;i<rig.heldMats.length;i++)rig.heldMats[i].opacity=fade
     for(let i=0;i<rig.armMats.length;i++)rig.armMats[i].opacity=1-fade
     this.last=t
@@ -180,7 +243,7 @@ export class Viewmodel {
       n.rotation.x+=v[3]*k;n.rotation.y+=v[4]*k;n.rotation.z+=v[5]*k
     }
     this.light.visible=true
-    this.flash.visible=!hide&&t<this.until&&!!g.shots
+    this.flash.visible=!hide&&!knifeOn&&t<this.until&&!!g.shots
     this.flash.position.set(0,.075,-w.muzzle-.038)
     this.light.position.copy(this.flash.position);this.light.intensity=this.flash.visible?7:0
   }
