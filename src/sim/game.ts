@@ -71,10 +71,13 @@ export class Game {
     if((slot!==a.slot||a.knife)&&this.owned[slot]){a.select(slot);this.pending=false;this.sound('switch')}
   }
   // Knife key: draw the knife, or put it away and return to the gun.
-  knife(){this.guns.holster(!this.guns.knife);this.sound('switch')}
+  knife(){const on=!this.guns.knife;this.guns.holster(on);this.sound(on?'draw':'switch')}
   inspect(){
     const a=this.guns
-    if(!a.reload&&!a.swap&&!a.inspect&&a.cooldown<=1e-9)a.inspect=a.knife?knife.inspect:1.8
+    if(!a.reload&&!a.swap&&!a.inspect&&a.cooldown<=1e-9){
+      a.inspect=a.knife?knife.inspect:1.8
+      if(a.knife)this.sound('spin')
+    }
   }
   reload(){if(this.guns.refill()){this.guns.inspect=0;this.sound('reload')}}
   // Kill bookkeeping shared by bullets and the knife.

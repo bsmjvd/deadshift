@@ -1,10 +1,12 @@
-"""Deadshift viewmodels: realistic guns held by realistic forearms.
+"""Deadshift viewmodels: realistic guns held by realistic forearms, plus the Wraith Karambit.
 
 Viewmodel frame (metres): +Y down the barrel, +Z up, the trigger hand's grip centre at Y=0
 and the bore at Z=0.075 (the muzzle-flash height). Every weapon is an empty `<id>` with:
   <id>_frame   the gun body                <id>_mag    magazine / cylinder / ammo box
   <id>_slide   slide, bolt, pump, hammer   <id>_arm_r  <id>_arm_l  the posed forearms
 plus lmg_cover (the feed cover) and an <id>_LOD1. The shotgun's mag is its loading shell.
+The knife (tools/blender/knife.py) joins the same bundle: `knife` -> `knife_frame`, `knife_arm_r`
+(a gloved right hand posed around the handle) and `knife_LOD1` -> `knife_frame_LOD1`.
 Pistol and sniper are the CC0 Poly Haven models (Mateusz Sadek), decimated; the other six
 are modeled in tools/blender/guns.py. Arms: tools/blender/arms.py (CC0 MakeHuman assets).
 Sources are pinned in tools/quaternius-sources.json and fetched by tools/assets.mjs.
@@ -16,7 +18,7 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(__file__))
 from pipeline import begin, finish
-import arms, gunkit, guns
+import arms, gunkit, guns, knife
 
 args = sys.argv[sys.argv.index('--') + 1:]
 cache = Path(args[args.index('--cache') + 1] if '--cache' in args else '.cache').resolve()
@@ -284,6 +286,53 @@ GRAB = {
 }
 
 
+# ---------------------------------------------------------------- knife
+# The Wraith Karambit (tools/blender/knife.py): an empty `knife` (origin at the grip centre, +Y out
+# along the blade, +Z through the spine) with its frame mesh and a gloved right hand wrapped round
+# the handle. The fist holds the handle along the hand's radial axis: the right palm sits on the +X
+# grip panel, the fingers point down and curl around the bottom and up the left flat, and the thumb
+# side faces the blade (+Y) so the blade leaves the top of the fist and the ring pommel sits behind
+# the pinky. Authored per-finger grip angles (degrees at the knuckle, middle and end joint; digit 4
+# is the thumb) as in GRIP above, then BVH seating picks the offset where the glove closes on the
+# handle with the least opening and the smallest gap.
+KNIFE_GRIP = {0: [24, 44, 22], 1: [58, 84, 46], 2: [60, 86, 46], 3: [62, 88, 46], 4: [14, 24, 10, 20]}
+KNIFE_POSE = dict(
+    origin=(-.06, .018, -.015),        # palm centre start, left of the handle; seating slides it in along +X
+    fingers=(0, 0, 1),                 # fingers up: the wrist sits below the grip and the fingers wrap the top
+    palm=(1, -.2, 0),                  # palm faces the left grip panel, canted slightly back
+    elbow=(.52, -.24, -.92),           # elbow toward the bottom right corner, as the gun arms
+    gap=.002,
+    fit_y=(-.01, 0, .01, .02, .03),
+    fit_z=(-.012, 0, .012),
+)
+# First-person preview placement of the knife (three.js metres and XYZ radians), matching motions.ts.
+KNIFE_VIEW = dict(hip=(.135, -.19, -.315), rot=(.12, .62, -.38), look=(0, .075, 0))
+
+
+def add_knife(R, bake_atlas=True):
+    """Build the knife root + LOD into the current scene and pose the gloved right hand on it."""
+    root, mesh, low, mats = knife.make_knife(bake_atlas=bake_atlas)
+    bpy.context.view_layer.update()
+    bvh = arms.gun_bvh([mesh])
+    p = KNIFE_POSE
+    n = Vector(p['palm']).normalized()
+    f = Vector(p['fingers'])
+    f = (f - n * f.dot(n)).normalized()      # fingers stay in the palm plane so seating moves along n
+    place = arms.frame(Vector(p['origin']), f, n)
+    a = R.pose('knife_arm_r', place, bvh, elbow=p['elbow'], preset=KNIFE_GRIP, solve=[], pushout=range(5),
+               gap=p['gap'], fit=[(0, y, z) for y in p['fit_y'] for z in p['fit_z']])
+    placed = R.placed
+    pivot = placed.translation.copy()
+    a.data.transform(Matrix.Translation(-pivot))
+    a.location = pivot
+    a.parent = root
+    print('KNIFE grip at', tuple(round(v, 4) for v in pivot))
+    print(f'WEAPON knife gun_tris={gunkit.tris(mesh)} arm_tris={gunkit.tris(a)} lod_tris={gunkit.tris(low) if low else 0}')
+    wrap(a)
+    print('KNIFE arm', a.name, 'knife tris', gunkit.tris(mesh), 'LOD1', gunkit.tris(low) if low else 0)
+    return root, mesh, low, [a]
+
+
 def wrap(obj):
     """Give a moving part an empty of its own: gltf-transform's meshopt quantization folds a dequantization
     scale and offset into the TRS of nodes that carry meshes, so the game animates the empty `<id>_<part>`
@@ -325,11 +374,14 @@ def add_lod(name, parts):
 
 
 ORDER = ['pistol', 'shotgun', 'rifle', 'smg', 'sniper', 'revolver', 'burst', 'lmg']
-only = os.environ.get('WEAPONS_ONLY', '').split(',') if os.environ.get('WEAPONS_ONLY') else ORDER
+ALL = ORDER + ['knife']
+only = os.environ.get('WEAPONS_ONLY', '').split(',') if os.environ.get('WEAPONS_ONLY') else ALL
 files = arms.extract(cache / 'makehuman/makehuman_system_assets_cc0.zip', cache / 'makehuman/extract')
 rest = arms.Rest(files)
 R, L = arms.Arm(rest, 'R'), arms.Arm(rest, 'L')
 for name in only:
+    if name == 'knife':
+        continue
     if name == 'pistol':
         root, parts, info = pistol()
     elif name == 'sniper':
@@ -345,6 +397,10 @@ for name in only:
     add_lod(name, gun)
     for obj in [o for o in gun if not o.name.endswith('_frame')] + arm_objs:
         wrap(obj)
+if 'knife' in only:
+    knife_root = add_knife(R, bake_atlas=not os.environ.get('KNIFE_NOBAKE'))[0]
+else:
+    knife_root = None
 bpy.data.objects.remove(rest.obj, do_unlink=True)
 
 
@@ -399,9 +455,10 @@ def previews(names):
         # Right: the hip first-person view, camera at the eye looking down at the hands.
         for o in meshes:
             o.hide_render = '_arm_l_mag' in o.name
-        root.matrix_world = three @ Matrix.Translation((.144, -.213, -.405)) @ Euler((.045, .075, -.05)).to_matrix().to_4x4() @ three.inverted()
+        view = KNIFE_VIEW if name == 'knife' else dict(hip=(.144, -.213, -.405), rot=(.045, .075, -.05), look=(0, .12, .03))
+        root.matrix_world = three @ Matrix.Translation(view['hip']) @ Euler(view['rot']).to_matrix().to_4x4() @ three.inverted()
         bpy.context.view_layer.update()
-        look = root.matrix_world @ Vector((0, .12, .03))
+        look = root.matrix_world @ Vector(view['look'])
         cam.location = Vector((0, 0, 0))
         cam.data.angle_y = radians(50)
         cam.rotation_euler = look.normalized().to_track_quat('-Z', 'Y').to_euler()
@@ -423,9 +480,53 @@ def previews(names):
         print('PREVIEW', out_dir / f'{name}.png')
 
 
+def knife_debug(root):
+    """Close-up orbit of the held knife into .cache/knife-debug/*.png (for look-dev; KNIFE_DEBUG=1)."""
+    import numpy as np
+    from mathutils import Euler
+    scene = bpy.context.scene
+    cam = scene.camera
+    out = cache / 'knife-debug'
+    out.mkdir(parents=True, exist_ok=True)
+    meshes = [o for o in root.children_recursive if o.type == 'MESH']
+    for o in scene.objects:
+        if o.type == 'MESH':
+            o.hide_render = o not in meshes
+    saved = root.matrix_world.copy()
+    root.matrix_world = Matrix()
+    bpy.context.view_layer.update()
+    target = Vector((0, .06, 0))
+    cam.data.type = 'PERSP'
+    cam.data.lens = 50
+    cam.data.angle_y = radians(32)
+    shots = []
+    for k, d in enumerate([(1, -.45, .35), (.2, -.9, .25), (-1, -.35, .2), (0, .15, 1.2), (.8, .5, -.1)]):
+        dirv = Vector(d).normalized()
+        cam.location = target + dirv * .48
+        cam.rotation_euler = (target - cam.location).to_track_quat('-Z', 'Y').to_euler()
+        scene.render.resolution_x = scene.render.resolution_y = 560
+        scene.render.filepath = str(out / f'view-{k}.png')
+        bpy.ops.render.render(write_still=True)
+        shots.append(scene.render.filepath)
+    root.matrix_world = saved
+    imgs = [bpy.data.images.load(str(p)) for p in shots]
+    w, h = imgs[0].size
+    px = [np.array(i.pixels[:]).reshape(h, w, 4) for i in imgs]
+    grid = np.concatenate([np.concatenate(px[0:3], axis=1), np.concatenate([px[3], px[4], px[4]], axis=1)], axis=0)
+    sheet = bpy.data.images.new('knife_debug', w * 3, h * 2)
+    sheet.pixels[:] = grid.ravel()
+    sheet.filepath_raw = str(out / 'sheet.png')
+    sheet.file_format = 'PNG'
+    sheet.save()
+    print('KNIFE DEBUG', out / 'sheet.png')
+
+
 want_previews = '--no-preview' not in args
 if want_previews:
     sys.argv.append('--no-preview')   # pipeline's generic contact sheet would be all sleeves; ours follows
 finish('weapons')
 if want_previews:
     previews(only)
+    if knife_root is not None and os.environ.get('KNIFE_DEBUG'):
+        knife_debug(knife_root)
+
