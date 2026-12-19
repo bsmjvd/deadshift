@@ -17,7 +17,7 @@ main.shop .toast{position:absolute;right:0;top:100%;margin-top:6px;z-index:2;pad
 main.shop .toast.no{background:#2a0f0c;border-color:#ff4a3d;color:#ffc9c2}
 main.shop .toast b{color:#fff}
 
-main.shop .store{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.12fr);gap:clamp(8px,1.1vw,20px);min-height:0}
+main.shop .store{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.12fr);grid-template-rows:minmax(0,1fr);gap:clamp(8px,1.1vw,20px);min-height:0}
 main.shop .col{display:flex;flex-direction:column;gap:clamp(4px,.9vh,10px);min-height:0}
 main.shop .cat{display:flex;align-items:center;gap:.7em;font:bold clamp(11px,1.65vh,16px) Arial;letter-spacing:.18em;text-transform:uppercase;color:#ff8159}
 main.shop .cat:after{content:'';flex:1;height:1px;background:#ff815955}
@@ -74,7 +74,8 @@ main.shop .panel .deny{animation:shop-deny .35s}
 @keyframes shop-toast{0%{opacity:0;transform:translateY(-6px)}10%,75%{opacity:1;transform:none}100%{opacity:0}}
 
 /* Detail readout and exit */
-main.shop .foot{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2vw;align-items:center;padding-top:clamp(6px,1.4vh,14px);border-top:1px solid var(--edge)}
+main.shop .foot{position:relative;inset:auto;bottom:auto;margin:0;height:auto;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2vw;align-items:center;padding-top:clamp(6px,1.4vh,14px);padding-bottom:1px;border-top:1px solid var(--edge)}
+main.shop .foot>div{padding:0;border:0;font:inherit;letter-spacing:0;text-transform:none;color:inherit}
 main.shop .detail{display:flex;align-items:center;gap:clamp(10px,1.6vw,30px);min-width:0}
 main.shop .detail h3{margin:0;display:flex;flex-direction:column;gap:4px;font:normal clamp(18px,3.2vh,34px)/1 var(--display);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
 main.shop .detail h3 span{font:bold clamp(9px,1.3vh,13px) Arial;letter-spacing:.16em;color:#ff8159}
