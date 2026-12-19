@@ -98,5 +98,7 @@ No ready-made realistic first-person arms exist under a free license, so tools/b
 
 The bullpup's holographic sight is an open window (no glass mesh); the game draws an unlit, unfogged, untonemapped red sprite reticle at the window plane, and its ADS offset brings the sight close to the eye. The arm elbows angle down toward the bottom corners so the forearms leave the first-person frame cleanly.
 
+The melee [Wraith Karambit](asset-previews/knife.png) is an original design built in bpy by tools/blender/knife.py: a hawkbill blade with a stepped spine, pommel finger ring, gunmetal frame, stippled scales with hex screws, and a violet-blue emissive cutting bevel, spine inlay and ricasso disc. No third-party geometry or texture is used. It has a 1024 atlas (base colour, normal, emissive) and a 512 metallic-roughness map, with the emissive exported through KHR_materials_emissive_strength 3.5. Units are metres, glTF Y-up, origin at the grip centre; nodes are \`knife\` → \`knife_frame\` and \`knife_LOD1\` → \`knife_frame_LOD1\` (2,454 triangles, LOD1 980, inside the 4k viewmodel budget). tools/blender/knife.py can be run standalone with \`node tools/assets.mjs knife\` or as part of the weapons bundle; the viewmodel uses authored slash, stab and inspect clips driven by the sim's swing and inspect timers.
+
 To rebuild the weapons, run \`npm run assets -- weapons\`. Reload, pump and bolt motions are data in src/render/motions.ts, played by src/render/viewmodel.ts.
 ${audio}`)

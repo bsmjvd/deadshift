@@ -113,7 +113,7 @@ To rebuild the weapons, run `npm run assets -- weapons`. Reload, pump and bolt m
 
 Gunfire, zombie voices, footsteps and weapon foley are recordings from Freesound. Each sound page was checked to say Creative Commons 0 ([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)) before download. The wave and clear tolls, the music bed and the city ambience stay synthesized in src/audio/synth/audio.ts, which also synthesizes any cue whose recording has not loaded.
 
-`npm run audio` (tools/audio.mjs) downloads each Freesound HQ preview into its own folder under .cache/audio-src/, verifies its pinned SHA-256, then uses ffmpeg to trim, fade, level-match (RMS target plus a -1.5 dBFS limiter) and encode mono 40 kbps Opus WebM clips. The 50 clips total about 226 KB. A cue with several clips plays a random one each time.
+`npm run audio` (tools/audio.mjs) downloads each Freesound HQ preview into its own folder under .cache/audio-src/, verifies its pinned SHA-256, then uses ffmpeg to trim, fade, level-match (RMS target plus a -1.5 dBFS limiter) and encode mono 40 kbps Opus WebM clips. The 59 clips total about 248 KB. A cue with several clips plays a random one each time.
 
 | Cue (clip) | Source | Author | License | Attribution | Local file |
 | --- | --- | --- | --- | --- | --- |
@@ -148,3 +148,12 @@ Gunfire, zombie voices, footsteps and weapon foley are recordings from Freesound
 | hurt-0 | [Voice_AdultMale_PainGrunts_09](https://freesound.org/people/MrFossy/sounds/547209/) | MrFossy | CC0 | None required | public/assets/audio/hurt-0.webm |
 | hurt-1 | [male_hurt9](https://freesound.org/people/micahlg/sounds/413186/) | micahlg | CC0 | None required | public/assets/audio/hurt-1.webm |
 | hurt-2 | [GRUNT 2](https://freesound.org/people/vmgraw/sounds/257709/) | vmgraw | CC0 | None required | public/assets/audio/hurt-2.webm |
+| slash-0 | [Knife slice](https://freesound.org/people/NeoSpica/sounds/504610/) | NeoSpica | CC0 | None required | public/assets/audio/slash-0.webm |
+| slash-1 | [Swish Swipe Short](https://freesound.org/people/Qvantor/sounds/877976/) | Qvantor | CC0 | None required | public/assets/audio/slash-1.webm |
+| stab-0 | [Large Swede Stab with Whoosh](https://freesound.org/people/minituffy/sounds/385966/) | minituffy | CC0 | None required | public/assets/audio/stab-0.webm |
+| stabhit-0 | [Slicing through flesh](https://freesound.org/people/NeoSpica/sounds/504615/) | NeoSpica | CC0 | None required | public/assets/audio/stabhit-0.webm |
+| stabhit-1 | [Bloody Blade 2](https://freesound.org/people/Kreastricon62/sounds/323526/) | Kreastricon62 | CC0 | None required | public/assets/audio/stabhit-1.webm |
+| spin-0 | [Flying Blade](https://freesound.org/people/loudernoises/sounds/334167/) | loudernoises | CC0 | None required | public/assets/audio/spin-0.webm |
+| spin-1 | [Schwing 1](https://freesound.org/people/magnuswaker/sounds/524215/) | magnuswaker | CC0 | None required | public/assets/audio/spin-1.webm |
+| draw-0 | [Drawing knife](https://freesound.org/people/NeoSpica/sounds/504609/) | NeoSpica | CC0 | None required | public/assets/audio/draw-0.webm |
+| draw-1 | [Unsheathe Blade](https://freesound.org/people/Blazewasbored/sounds/655341/) | Blazewasbored | CC0 | None required | public/assets/audio/draw-1.webm |
