@@ -298,7 +298,7 @@ First-menu-frame load was 1343 ms (one cold repeat, before) and 1253 ms (after);
 
 Measured by the DS-10 UI worker on AC power (battery status 2, 79 % charge) against the Vite dev server on port 5185 (`NODE_ENV=development`, unbundled modules, so absolute times run higher than the `vite preview` builds in the tables above). Same laptop, Chrome 159.0.8154.108, Intel Graphics ANGLE D3D11. The machine was shared with other agents' dev servers and about 19 `chrome.exe` processes, so treat single rows as ±10–15 %.
 
-`tests/bench.mjs` was run from a scratch copy under `test-results/phase3-4/` because its uncapped mode currently stalls. The init script captures the last `webgl2` context created, and `src/render/thumbs.ts` creates a second short-lived `WebGLRenderer` and force-loses it, so the fence loop polls a dead context forever. The scratch copy picks a live context (`gls.find(c => !c.isContextLost())`); no measurement code changed. The tests owner should fold that fix into `tests/bench.mjs`.
+`tests/bench.mjs` was run from a scratch copy under `test-results/phase3-4/` because its uncapped mode currently stalls. The init script captures the last `webgl2` context created, and `src/render/thumbs.ts` creates a second short-lived `WebGLRenderer` and force-loses it, so the fence loop polls a dead context forever. The scratch copy picks a live context (`gls.find(c => !c.isContextLost())`); no measurement code changed. That live-context fix is now in `tests/bench.mjs` (DS-10, `4416d9e`).
 
 Raw files (worktree, ignored by git): `test-results/bench-rz10-capped-50.json`, `bench-rz10-uncapped-50.json`, `bench-rz10-uncapped-50-repeat.json`, `bench-rz10-uncapped-100.json`.
 
