@@ -110,7 +110,7 @@
   & [data-ui=bars]{position:absolute;inset:0;width:100%;height:100%}
   & [data-ui=radar]{
     position:absolute;right:var(--edge);top:calc(var(--edge) + 58px);
-    width:clamp(132px,24vh,210px);aspect-ratio:1;filter:drop-shadow(0 2px 3px #0009)
+    width:clamp(140px,24vh,210px);aspect-ratio:1;filter:drop-shadow(0 2px 3px #0009)
   }
 }
 @media(max-width:900px){
