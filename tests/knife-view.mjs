@@ -155,9 +155,12 @@ try {
   s = await state()
   assert.equal(s.gunVisible, true, 'the restored gun stays visible')
 
-  // The scroll wheel cycles the owned guns and includes the knife after the last one.
+  // The scroll wheel cycles the owned guns and includes the knife after the last one, one slot per notch.
   await page.evaluate(() => debugGame().select(0))
   await page.waitForFunction(() => debugGame().guns.slot === 0 && !debugGame().guns.knife && debugGame().guns.swap <= 0)
+  await page.mouse.wheel(0, 120)
+  await page.waitForTimeout(240)
+  assert.equal(await page.evaluate(() => debugGame().guns.slot), 1, 'one wheel notch moves one gun, not two')
   let sawKnife = false
   for (let i = 0; i < 10 && !sawKnife; i++) {
     await page.mouse.wheel(0, 120)
@@ -174,6 +177,7 @@ try {
   await page.waitForTimeout(240)
   s = await state()
   assert.equal(s.knifeOn, false, 'scrolling back leaves the knife for a gun')
+  assert.equal(s.slot, 7, 'scrolling back from the knife lands on the last owned gun')
   assert.equal(s.gunVisible, true, 'the gun returns when scrolling off the knife')
 
   assert.deepEqual(errors, [])

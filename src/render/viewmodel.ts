@@ -166,7 +166,12 @@ export class Viewmodel {
     if(knifeOn){
       const dt=Math.min(.1,Math.max(0,t-this.last))
       if(a.inspect>0){this.inspectP=1-a.inspect/knifeSpec.inspect;this.inspectFade=1}
-      else if(this.inspectFade>0)this.inspectFade=Math.max(0,this.inspectFade-dt*8)
+      else if(this.inspectFade>0){
+        // At the natural end the pose is already at rest and the spin is a full turn (2π ≡ 0), so drop
+        // straight out instead of fading the spin back through a full reverse whip. Cancels still fade.
+        if(this.inspectP>=.97)this.inspectFade=0
+        else this.inspectFade=Math.max(0,this.inspectFade-dt*8)
+      }
       let kx=0,ky=0,kz=0,krx=0,kry=0,krz=0
       // Inspect: raise the blade toward the middle of the screen and twirl it a full turn around the
       // handle/blade axis (the knife_frame's local z, applied after the node reset below) so the arm stays

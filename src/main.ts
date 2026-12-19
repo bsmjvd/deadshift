@@ -86,26 +86,21 @@ window.onkeydown=e=>{
   if(/^Digit[1-9]$/.test(code))game.select(+code.slice(-1)-1)
 }
 window.onkeyup=e=>keys.delete(canonical(e.code)??'')
-// Scroll cycles through owned guns; the gap keeps one trackpad flick from skipping several.
+// Scroll wheel cycles through the owned guns and the knife (the knife sits after the last gun); the gap
+// keeps one notch/trackpad flick from skipping several items.
 let wheelAt=0
-window.addEventListener('wheel',e=>{
+window.onwheel=e=>{
   if(!playing||!e.deltaY||performance.now()-wheelAt<150)return
   wheelAt=performance.now()
-  const n=game.owned.length,step=e.deltaY>0?1:-1
-  for(let i=1;i<n;i++){const s=(game.guns.slot+step*i+n)%n;if(game.owned[s]){game.select(s);break}}
-},{passive:true})
+  const a=game.guns,list=[...weapons.keys()].filter(i=>game.owned[i]),at=a.knife?list.length:list.indexOf(a.slot)
+  const next=(at+(e.deltaY>0?1:-1)+list.length+1)%(list.length+1)
+  if(next===list.length){if(!a.knife)game.knife()}else game.select(list[next])
+}
 window.onmousemove=e=>{if(playing)game.player.look(e.movementX,e.movementY,profile.sensitivity*(1-game.guns.aim*(game.guns.slot===4?.71:.27)))}
 window.onmousedown=e=>{
   if(!playing)return
   if(!e.button){game.firing=true;game.fire()}
   if(e.button===2){if(game.guns.knife)game.melee('stab');else game.aiming=true}
-}
-// Scroll wheel cycles through the owned guns and the knife (the knife sits after the last gun).
-window.onwheel=e=>{
-  if(!playing||!e.deltaY)return
-  const a=game.guns,list=[...weapons.keys()].filter(i=>game.owned[i]),at=a.knife?list.length:list.indexOf(a.slot)
-  const next=(at+(e.deltaY>0?1:-1)+list.length+1)%(list.length+1)
-  if(next===list.length){if(!a.knife)game.knife()}else game.select(list[next])
 }
 window.oncontextmenu=e=>e.preventDefault()
 // Browser shortcuts such as Ctrl+W can't be blocked, so ask before leaving a run.
