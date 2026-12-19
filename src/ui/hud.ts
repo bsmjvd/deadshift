@@ -1,7 +1,7 @@
 import type {Game} from '../sim/game'
 import {profile} from '../sim/progression'
 import {waves} from '../sim/waves'
-import {weapons} from '../sim/weapons'
+import {weapons,knife} from '../sim/weapons'
 import './hud.css'
 
 const root = document.querySelector<HTMLElement>('#hud')!
@@ -20,7 +20,8 @@ export const silhouettes:Record<string,string> = {
   sniper:'M1 13H16L20 10H24V8H19V4H25V5H30V3H36V9H30V8H28V10H42V12H53V11H60V15H32V19H26V15H21L18 21H14L15 16L1 21Z',
   revolver:'M11 9L15 6H30V7H51V5H53V11H30V15H25L24 19H20L19 17L16 24H9L13 14L11 12ZM21 15V17H23L24 15Z',
   burst:'M2 8H22V5H30V8H44V10H58V12H44V14H34V16H28L26 23H22L24 16H18L19 23H13L12 16H6L5 21H2Z',
-  lmg:'M1 9H14L16 7H19V5H31V7H44V10H59V12H56V14H44V15H33V24H22V15H19L18 23H14L15 15H13L1 19Z'
+  lmg:'M1 9H14L16 7H19V5H31V7H44V10H59V12H56V14H44V15H33V24H22V15H19L18 23H14L15 15H13L1 19Z',
+  knife:'M25 10C20 9 16 8 12 5C8 3 5 2 2 2C4 5 5 10 6 14C7 17 9 19 11 20L25 19H46V10ZM43 14.5A7 7 0 1 1 57 14.5A7 7 0 1 1 43 14.5ZM46.5 14.5A3.5 3.5 0 1 0 53.5 14.5A3.5 3.5 0 1 0 46.5 14.5Z'
 }
 
 function key(code:string) {
@@ -33,8 +34,12 @@ function mount() {
   const slots = weapons.map((w,i)=>`
     <div data-ui="slot${i}" title="${w.name}">
       <b>${key('Digit'+(i+1))}</b>
-      <svg viewBox="0 0 60 26" fill="currentColor"><path d="${silhouettes[w.id]}"/></svg>${lock}
-    </div>`).join('')
+      <svg viewBox="0 0 60 26" fill="currentColor"><path fill-rule="evenodd" d="${silhouettes[w.id]}"/></svg>${lock}
+    </div>`).join('') + `
+    <div data-ui="slotKnife" title="${knife.name}">
+      <b>${key('KeyV')}</b>
+      <svg viewBox="0 0 60 26" fill="currentColor"><path fill-rule="evenodd" d="${silhouettes.knife}"/></svg><svg></svg>
+    </div>`
   root.innerHTML = `
     <div data-ui="scope"></div><div data-ui="damage"></div>
     <div data-ui="wave"><span>Wave <b data-ui="number"></b></span><span><b data-ui="remaining"></b> left</span></div>
@@ -115,17 +120,18 @@ export function hud(g:Game) {
   bar(el.hpBar,p.health/100)
   bar(el.armorBar,p.armor/100)
   el.vitals.classList.toggle('critical',p.health<=25)
-  text(el.mag,ammo)
-  text(el.reserve,'/ '+reserve)
-  text(el.weapon,w.name+'  '+'+'.repeat(a.levels[n]))
-  el.gun.classList.toggle('low',ammo<=w.mag*.2)
-  bar(el.ammoBar,a.reload?1-a.reload/a.total:ammo/w.mag)
-  text(el.reload,a.reload?'Reloading':!ammo&&!reserve?'Out of ammo':ammo<=w.mag*.2&&reserve?'['+key('KeyR')+'] Reload':'')
+  text(el.mag,a.knife?'—':ammo)
+  text(el.reserve,a.knife?'':'/ '+reserve)
+  text(el.weapon,a.knife?knife.name:w.name+'  '+'+'.repeat(a.levels[n]))
+  el.gun.classList.toggle('low',!a.knife&&ammo<=w.mag*.2)
+  bar(el.ammoBar,a.knife?1:a.reload?1-a.reload/a.total:ammo/w.mag)
+  text(el.reload,a.knife?'':a.reload?'Reloading':!ammo&&!reserve?'Out of ammo':ammo<=w.mag*.2&&reserve?'['+key('KeyR')+'] Reload':'')
   for (let i=0;i<weapons.length;i++) {
     const slot=el['slot'+i]
-    slot.classList.toggle('active',i===n)
+    slot.classList.toggle('active',!a.knife&&i===n)
     slot.classList.toggle('locked',!g.owned[i])
   }
+  el.slotKnife.classList.toggle('active',a.knife)
   text(el.message,g.time<g.messageUntil?g.message:'')
   const scoped=w.id==='sniper' && a.aim>.88
   show(el.scope,scoped)
