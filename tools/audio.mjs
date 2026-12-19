@@ -48,6 +48,16 @@ const sources={
   547209:['MrFossy','547/547209_129727','0aeee713079cd7e3b2578a0748cf4b63d20ac0c8fd302027b5850a8a8d1b7e83'], // Adult male pain grunt 09
   413186:['micahlg','413/413186_8090574','88e40d16387f047548024d692ea95ae3af1e5064b2205aa386c3cacbaa63c390'], // male_hurt9
   257709:['vmgraw','257/257709_4028838','dacb4d6abddb7f8fb526f522b712ad68c6c949ce30299de9850e0759b2afad7b'], // GRUNT 2
+  // Wraith Karambit: slashes, a stab, wet stab hits, the inspect spin and the draw.
+  504610:['NeoSpica','504/504610_7704891','34525e97c302ab7ed39e281c5f2e085ac84dfe482258edaa47d9beeef81de3f1'], // Knife slice
+  877976:['Qvantor','877/877976_19512113','5418599c6bb129bb6029a063c7b1ff84abd365b3829555d7db8fc9269785753b'], // Swish Swipe Short
+  385966:['minituffy','385/385966_4705955','e5ec87f9a1a1cf5a94b5f20d0f743da999e513799d8e91c626f23ba68d069847'], // Large Swede Stab with Whoosh
+  504615:['NeoSpica','504/504615_7704891','f8e3d47aa24053707ac879fbb1c2760d577ee56ba8b9869ddf09eadafcdc4bed'], // Slicing through flesh
+  323526:['Kreastricon62','323/323526_4336114','42f16fc3e230066399282c90187e83d20fecd851f32cdf1553b9a9e1225dcb98'], // Bloody Blade 2
+  334167:['loudernoises','334/334167_5859881','fcbb60e2e485a4f28a21387e99908d56a6087359b342d4a35249d2a06260095f'], // Flying Blade
+  524215:['magnuswaker','524/524215_11537497','ae5f754ea1990b1a3b6298e4356934ef82ec42ac036fc10503dafa31e77ec6a3'], // Schwing 1
+  504609:['NeoSpica','504/504609_7704891','0a50ead6ebc26c39947e97852b0bb76c5db1676b08ce86f410deb77c594847b8'], // Drawing knife
+  655341:['Blazewasbored','655/655341_11221455','ff6dfc932e648a9d8fbd8b257938dadca636d2c7de0f36cbf35abcd4b7e7ca6b'], // Unsheathe Blade
 }
 // [cue, source id, start (s) or null to skip leading silence, length (s), target RMS (dBFS), delay (s)]
 // Variants of a cue become <cue>-0.webm, <cue>-1.webm ... in list order.
@@ -82,6 +92,16 @@ const clips=[
   ['head',511194,null,.55,-17],
   ['head',660769,null,.3,-17],
   ...[547209,413186,257709].map(id=>['hurt',id,null,.5,-18]),
+  // Knife (Wraith Karambit): two slash whooshes, the stab thrust, two wet stab hits, the inspect spin and the draw.
+  ['slash',504610,.02,.4,-16],
+  ['slash',877976,0,.3,-16],
+  ['stab',385966,.17,.36,-15],
+  ['stabhit',504615,.04,.46,-14],
+  ['stabhit',323526,.03,.44,-14],
+  ['spin',334167,1.5,.8,-19],
+  ['spin',524215,0,.62,-17],
+  ['draw',504609,0,.52,-17],
+  ['draw',655341,0,.4,-16],
 ]
 
 const root='.cache/audio-src',work='.cache/audio-work',out='public/assets/audio'
