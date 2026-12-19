@@ -1,0 +1,130 @@
+{
+  "vehicles": {
+    "Sedan": {
+      "name": "Car",
+      "page": "https://poly.pizza/m/Cz6yDaUcM9",
+      "url": "https://static.poly.pizza/59a67a6c-490e-472e-bae6-5a4d2541f1c7.glb",
+      "sha256": "bf00f2f0386a25aa310abc0424d22586e46a59ee6c737e6b375c97c9f01bd462"
+    },
+    "Patrol": {
+      "name": "Police Car",
+      "page": "https://poly.pizza/m/BwwnUrWGmV",
+      "url": "https://static.poly.pizza/179e43ce-b9e0-40cf-8b99-641693d3207e.glb",
+      "sha256": "2ad6705f58bae2acf806eddb28acd9fc2ff6dc65a726575be5c180631b3132d0"
+    },
+    "Ambulance": {
+      "name": "Truck",
+      "page": "https://poly.pizza/m/cXw6oiFtZ8",
+      "url": "https://static.poly.pizza/f4b28921-b45e-4653-b54c-c3976e4ea0fe.glb",
+      "sha256": "a5d107b5b06f8ca2d8d7e66ae6309f2e1a25cac577c5db8ebb661b3f0ca5ed8f"
+    }
+  },
+  "props": {
+    "Lamp": {
+      "name": "Street Light",
+      "page": "https://poly.pizza/m/0lxF8Dl1jU",
+      "url": "https://static.poly.pizza/451a3b57-b957-4184-9c67-4a11587299b5.glb",
+      "sha256": "38b165340c9037a2f42ac379dbf99901b56b03c313c054c9723e34cf2176e7f9"
+    },
+    "Signal": {
+      "name": "Traffic Light",
+      "page": "https://poly.pizza/m/apWcPbwhlq",
+      "url": "https://static.poly.pizza/25b4c51b-bcab-476e-9152-94d5049b27ee.glb",
+      "sha256": "95c345e7ed3a906facbef94d64c0f213bc48611e3491cd7c98e8812def186f2d"
+    },
+    "Bench": {
+      "name": "Bench",
+      "page": "https://poly.pizza/m/jLxjFxFRpw",
+      "url": "https://static.poly.pizza/1361c268-20f7-4e73-a931-ce434c6b503e.glb",
+      "sha256": "9e923fef29388cca35f8eb473e95bc5ef32fea733682e9e54b6b944e3c055204"
+    },
+    "Rubbish": {
+      "name": "Dumpster",
+      "page": "https://poly.pizza/m/PKsbolkZSr",
+      "url": "https://static.poly.pizza/235d0807-40d1-4dcc-9bc1-a9115826c546.glb",
+      "sha256": "028d71f23ffae44192c45b729603c6b5b92c1f4d77e60a237972ca92f96eecd7"
+    },
+    "Barrier": {
+      "name": "Plastic Barrier",
+      "page": "https://poly.pizza/m/QAiXMsbWRc",
+      "url": "https://static.poly.pizza/5285ff90-c136-4abe-9772-aa7b9244bf88.glb",
+      "sha256": "69b52543e2b8620ae87301c95c126ab0a9f92706d785ed2cb552e6c6d12102ea"
+    },
+    "Cone": {
+      "name": "Traffic Cone",
+      "page": "https://poly.pizza/m/aDIrUbMbW3",
+      "url": "https://static.poly.pizza/846de5e8-b6bf-4f84-ba21-54187a473c74.glb",
+      "sha256": "d643acdf12ec8bae33bcdca9ed90fb9aac5a230dbacbd3c21d21d4bf5c68cf3a"
+    },
+    "Crate": {
+      "name": "Chest",
+      "page": "https://poly.pizza/m/vXaxy7ortM",
+      "url": "https://static.poly.pizza/b6c5279d-9429-42f3-b49a-4b4c862d0f9b.glb",
+      "sha256": "725f9dbac57062de4bbe34e2582672ee9665f905e62785a1b1e6bfd6e0e3e055"
+    }
+  },
+  "infected": {
+    "ZombieBasic": {
+      "name": "Zombie Basic, used for Walker and Runner",
+      "page": "https://quaternius.com/packs/zombieapocalypsekit.html",
+      "url": "https://asset-resources.gdevelop.io/public-resources/3D%20Zombie%20Apocalypse/Character/Zombie/21a93c153dee6a4af7825370b88583eb19a9ea080dfeeb5296f71a10eb543a5a_Zombie%20Basic.glb",
+      "sha256": "1b0460142835a2c9aeb67850116b19b0d65c52feae3b1743092c098aa7ed3537"
+    },
+    "ZombieChubby": {
+      "name": "Zombie Chubby, used for Tank and Spitter",
+      "page": "https://quaternius.com/packs/zombieapocalypsekit.html",
+      "url": "https://asset-resources.gdevelop.io/public-resources/3D%20Zombie%20Apocalypse/Character/Zombie/f39fd336427477bebbf8aaf70f7c29967b5408df32653fa2e742abe622cc4dd5_Zombie%20Chubby.glb",
+      "sha256": "6a73d5b49d83985104083f5bb8b140fbea59052d35ccb568279d77f044f2f1cf"
+    },
+    "ZombieArm": {
+      "name": "Zombie Arm, used for Boss",
+      "page": "https://quaternius.com/packs/zombieapocalypsekit.html",
+      "url": "https://asset-resources.gdevelop.io/public-resources/3D%20Zombie%20Apocalypse/Character/Zombie/73f515ed42fd2663a5d6581a901f0661e73ffedd2089934cb65f926ce8121a41_Zombie%20Arm.glb",
+      "sha256": "704431f54520431040000c1642e4dcfa78fee777bbbb127e46b3fcbee74abc59"
+    }
+  },
+  "weapons": {
+    "pistol": {
+      "name": "Pistol",
+      "page": "https://poly.pizza/m/J3i9KDQ3kt",
+      "url": "https://static.poly.pizza/f5a88c73-af97-49ca-8650-4bde579d2f80.glb",
+      "sha256": "4622ab2909aa0f4e88b74a13f52f9e28183a6ff5fca5896fc7e98d44008f2148"
+    },
+    "shotgun": {
+      "name": "Shotgun",
+      "page": "https://poly.pizza/m/ZmPTnh7njL",
+      "url": "https://static.poly.pizza/f71d6771-f512-4374-bd23-ba00b564db68.glb",
+      "sha256": "128a0075192f82582e2e2acc363108cabcb32335086f16b1fa2f5e1186b2ff43"
+    },
+    "rifle": {
+      "name": "Assault Rifle",
+      "page": "https://poly.pizza/m/Bgvuu4CUMV",
+      "url": "https://static.poly.pizza/9a0e478c-de82-4773-9b70-a0219bb0057c.glb",
+      "sha256": "a6b90047927c65d0026bb19b5d4625b5ed3270e4ea5e39619cc50f0770aa6259"
+    },
+    "smg": {
+      "name": "Submachine Gun",
+      "page": "https://poly.pizza/m/nsP3JukU73",
+      "url": "https://static.poly.pizza/100fd5db-d5e8-4db7-8ad3-9a96cc217e56.glb",
+      "sha256": "c71d4c083e296cd8cbbbebb70d7016d399cd551af5aa293617443df765b54c40"
+    },
+    "sniper": {
+      "name": "Sniper Rifle",
+      "page": "https://poly.pizza/m/TKaBjAEofL",
+      "url": "https://static.poly.pizza/d9962f20-fdce-42a5-81c8-2847a4487447.glb",
+      "sha256": "7cdce34dec9a9b1aae6c9e2ef554c88ecdc19554407decc239b159e13d295f3f"
+    },
+    "revolver": {
+      "name": "Revolver",
+      "page": "https://poly.pizza/m/9C26wSpMS0",
+      "url": "https://static.poly.pizza/9e728565-67a3-44db-9567-982320abff09.glb",
+      "sha256": "3e661102b0c277625559316b6d5b6762536e70ac2b071fb9ef0f5f96f4d22158"
+    },
+    "burst": {
+      "name": "Bullpup",
+      "page": "https://poly.pizza/m/iKAlIbHUFD",
+      "url": "https://static.poly.pizza/44e99086-b803-4f8f-b1e4-302068cff16a.glb",
+      "sha256": "55d2040d95e550f0debd9104d8e470ae430ecf5f1fec5334bef937ff03fb61f9"
+    }
+  }
+}

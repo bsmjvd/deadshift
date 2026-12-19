@@ -17,6 +17,12 @@ tex=Path(args[args.index('--out')+1]).resolve().parent/'infected-tex'
 tex.mkdir(parents=True,exist_ok=True)
 fast=os.getenv('FAST')  # preview the procedural paint without baking
 begin()
+if '--quaternius' in args:
+    # The shipped infected are Quaternius's CC0 zombies; the procedural build below is the fallback.
+    from quaternius_infected import build
+    build(args[args.index('--quaternius')+1])
+    finish("infected",animated=True)
+    sys.exit(0)
 scene=bpy.context.scene
 scene.render.fps=24
 arm=bpy.data.armatures.new("Fever")

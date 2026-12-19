@@ -19,6 +19,8 @@ The new skills live in the developer’s Codex skill directory and are available
 
 ## Game development search
 
+The 3D Asset Server, 3D Valley and Free 3D Assets / Asset Gate MCP servers were unavailable in this workspace. The first sourced texture, Asphalt 02, was acquired directly through the [Poly Haven API](https://polyhaven.com/our-api).
+
 The following table records available guidance and selection decisions. A preinstalled skill is a resource for the listed work. Its presence does not imply that every instruction ran.
 
 | Area | Candidate and source | Status and decision |

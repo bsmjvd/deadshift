@@ -34,14 +34,15 @@ export class View {
     e.pose=undefined
     actor.root.removeFromParent();this.actors.delete(e);this.spare.push(actor)
   }
-  constructor(readonly infected:GLTF,weapons:GLTF,readonly supplies:GLTF,city:GLTF[]){
+  constructor(readonly infected:GLTF,readonly roadworker:GLTF,weapons:GLTF,readonly supplies:GLTF,city:GLTF[],asphalt:HTMLImageElement){
     const {scene,camera,renderer}=this
     Actor.prepare(infected)
+    Actor.prepare(roadworker)
     this.gun=new Viewmodel(weapons)
     camera.add(this.gun.root)
     document.body.append(renderer.domElement)
     scene.add(camera)
-    buildCity(scene,city)
+    buildCity(scene,city,asphalt)
     const [sky,sun]=lightCity(scene,renderer)
     this.sky=sky;this.sun=sun
     const resize=()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
@@ -64,7 +65,7 @@ export class View {
   // Programs that already exist are only looked up, and new ones link in the background.
   warm(){
     const r=this.renderer
-    for(const o of [this.scene,this.infected.scene,this.supplies.scene])r.compile(o,this.camera,this.scene)
+    for(const o of [this.scene,this.infected.scene,this.roadworker.scene,this.supplies.scene])r.compile(o,this.camera,this.scene)
     // Canvas textures upload on first use too: the effect atlas and the muzzle flash.
     r.initTexture((this.fx.points.material as T.ShaderMaterial).uniforms.map.value);r.initTexture(this.gun.flash.material.map!)
   }
@@ -85,7 +86,12 @@ export class View {
     for(let i=0;i<g.enemies.length;i++){
       const e=g.enemies[i]
       let actor=this.actors.get(e)
-      if(!actor)this.actors.set(e,actor=this.spare.pop()??new Actor(this.infected))
+      if(!actor){
+        const source=e.model==='Walker'&&e.id%3===2?this.roadworker:this.infected
+        const spare=this.spare.findIndex(a=>a.source===source)
+        actor=spare===-1?new Actor(source):this.spare.splice(spare,1)[0]
+        this.actors.set(e,actor)
+      }
       const root=actor.root
       actor.frame=frame
       this.bound.center.set(e.x,e.scale*.9,e.z);this.bound.radius=e.scale*2.2

@@ -1,23 +1,24 @@
 import type {Enemy} from './enemy'
 
-export const HEAD_RADIUS=0.14
-export const TORSO_RADIUS=0.34
-export const TORSO_TOP=1.5
-export const FALLBACK_HEAD_Y=1.6
 export const POSE_MAX_AGE=0.06
+// The Baku roadworker Walker has realistic proportions: a small head over a high shoulder line.
+export const LEGACY_HIT={r:0.14, top:1.5}
 
 // Nearest positive entry of a shot ray into an enemy's head sphere or torso cylinder.
 // The ray is P(t) = (ox + t*dx, oy + t*slope, oz + t*dz) with (dx,dz) unit horizontal.
 export function rayEnemy(e: Enemy, ox: number, oy: number, oz: number, dx: number, dz: number, slope: number, maxT: number, now: number): {t:number, head:boolean} | null {
   const scale=e.scale
   const pose=e.pose
+  const spec=e.spec.hit
   let headT=-1, torsoT=-1
 
-  // Head sphere: animated Head bone center from the renderer when its pose is fresh,
-  // otherwise the deterministic rest-height center on the enemy root.
-  let hx=e.x, hy=FALLBACK_HEAD_Y*scale, hz=e.z
-  if(pose&&pose.t<=now&&now-pose.t<=POSE_MAX_AGE){hx=pose.x;hy=pose.y;hz=pose.z}
-  const hr=HEAD_RADIUS*scale
+  // Head sphere: animated Skull centre from the renderer when its pose is fresh,
+  // otherwise the deterministic rest-height centre on the enemy root.
+  let hx=e.x, hy=spec.y*scale, hz=e.z
+  const fresh=pose&&pose.t<=now&&now-pose.t<=POSE_MAX_AGE
+  if(fresh){hx=pose.x;hy=pose.y;hz=pose.z}
+  const hit=fresh&&pose.hit||spec
+  const hr=hit.r*scale
   {
     const mx=ox-hx, my=oy-hy, mz=oz-hz
     const a=dx*dx+slope*slope+dz*dz
@@ -33,9 +34,10 @@ export function rayEnemy(e: Enemy, ox: number, oy: number, oz: number, dx: numbe
     }
   }
 
-  // Torso cylinder: vertical, centered on the enemy root.
-  const tr=TORSO_RADIUS*scale
-  const top=TORSO_TOP*scale
+  // Torso cylinder: vertical, centered on the enemy root. When the rendered head rises with a stride,
+  // the torso reaches up to the bottom of the head sphere so the shoulders never fall between the two.
+  const tr=spec.girth*scale
+  const top=Math.max(hit.top*scale, fresh?hy-hr:0)
   {
     const px=ox-e.x, pz=oz-e.z
     const a=dx*dx+dz*dz

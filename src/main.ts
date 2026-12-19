@@ -1,4 +1,5 @@
 import './style.css'
+import {ImageLoader} from 'three'
 import {AudioEngine} from './audio/synth/audio'
 import {loader} from './render/models'
 import {View} from './render/view'
@@ -7,11 +8,16 @@ import {Enemy} from './sim/enemy'
 import {prepare,finish,profile} from './sim/progression'
 import {Menus,type Screen} from './ui/menus'
 import {hud} from './ui/hud'
+import {snapshot} from './render/thumbs'
+import {weapons} from './sim/weapons'
 
 const audio=new AudioEngine()
 const overlay=document.querySelector<HTMLElement>('#hud')!
-const view=await Promise.all(['infected','weapons','supplies','city','vehicles','props'].map(n=>loader.loadAsync('/assets/'+n+'.glb')))
-  .then(([infected,weapons,supplies,...city])=>new View(infected,weapons,supplies,city))
+const view=await Promise.all([
+  Promise.all(['infected','walker-baku','weapons','supplies','city','vehicles','props'].map(n=>loader.loadAsync('/assets/'+n+'.glb'))),
+  new ImageLoader().loadAsync('/assets/textures/asphalt-02.webp'),
+])
+  .then(([[infected,roadworker,weapons,supplies,...city],asphalt])=>new View(infected,roadworker,weapons,supplies,city,asphalt))
   .catch(e=>{
     const main=document.querySelector('main')!
     main.innerHTML='<section class="panel"><h2>Could not start</h2><p></p></section>'
@@ -87,6 +93,8 @@ window.oncontextmenu=e=>e.preventDefault()
 window.onbeforeunload=e=>{if(playing||menus.paused||menus.screen==='shop')e.preventDefault()}
 window.onmouseup=e=>{if(!e.button)game.firing=false;if(e.button===2)game.aiming=false}
 settings();menus.show('home')
+// Gun pictures render after the first menu frame and refresh the loadout if it is already open.
+setTimeout(()=>{snapshot(view.gun.source,weapons.map(w=>w.id));if(menus.screen==='loadout')menus.show('loadout')},300)
 let last=performance.now(),acc=0,previous=0
 function frame(time:number){
   const dt=Math.max(0,Math.min(.15,(time-last)/1000));last=time
@@ -112,4 +120,4 @@ function frame(time:number){
   requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
-if(import.meta.env.DEV)Object.assign(window,{debugGame:()=>game,view,title})
+if(import.meta.env.DEV)Object.assign(window,{debugGame:()=>game,view,title,audio})

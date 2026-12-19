@@ -90,6 +90,7 @@ function synthesize(context: AudioContext, name: string) {
       }
       break
     case 'foot':
+    case 'run':
       layer(0, .13, .24, 87, 96)
       layer(.01, .21, .35, 0, 0, .14)
       layer(.055, .11, .07, 0, 0, .68)
@@ -217,6 +218,14 @@ function bed(context: AudioContext, seconds: number, music: boolean) {
   return buffer
 }
 
+// Recorded CC0 takes per cue, built by tools/audio.mjs into /assets/audio/<cue>-<n>.webm.
+// A random take plays each time. Cues without one, or not yet decoded, fall back to synthesize().
+const recorded: Record<string, number> = {
+  pistol: 1, shotgun: 1, rifle: 1, smg: 1, sniper: 1, revolver: 1, burst: 1, lmg: 1,
+  growl: 5, bite: 3, death: 3, roar: 2, volley: 1, foot: 5, run: 5,
+  reload: 2, switch: 2, empty: 2, shell: 3, hit: 4, head: 2, hurt: 3,
+}
+
 export class AudioEngine {
   private context?: AudioContext
   private master?: GainNode
@@ -224,7 +233,24 @@ export class AudioEngine {
   private gain = .75
   private paused = false
   private clips = new Map<string, AudioBuffer>()
+  private takes = new Map<string, AudioBuffer[]>()
   private voices = new Set<AudioBufferSourceNode>()
+  // How often each cue played a recording or the synth fallback. Read by tests/audio.mjs.
+  readonly plays: Record<string, {recorded: number, synth: number}> = {}
+
+  private load(context: AudioContext) {
+    return Promise.all(Object.entries(recorded).flatMap(([name, count]) =>
+      Array.from({length: count}, async (_, i) => {
+        try {
+          const response = await fetch('/assets/audio/' + name + '-' + i + '.webm')
+          if (!response.ok) throw new Error(response.status + ' ' + response.statusText)
+          const clip = await context.decodeAudioData(await response.arrayBuffer())
+          this.takes.set(name, [...this.takes.get(name) ?? [], clip])
+        } catch (e) {
+          console.warn('Using synthesized ' + name + ' sound', e)
+        }
+      })))
+  }
 
   start() {
     if (!window.AudioContext) return
@@ -239,6 +265,7 @@ export class AudioEngine {
       limiter.connect(this.master).connect(context.destination)
       this.output = limiter
       this.master.gain.value = this.gain
+      void this.load(context)
       // The city bed and the score run all session. Suspending the context silences them.
       for (const [seconds, music] of [[29, false], [47, true]] as const) {
         const loop = context.createBufferSource()
@@ -269,12 +296,15 @@ export class AudioEngine {
   play(name: string, pan = 0, distance = 0) {
     const context = this.context
     if (!context || !this.output || this.paused || !this.gain || distance > 60) return
-    let clip = this.clips.get(name)
+    const takes = this.takes.get(name)
+    let clip = takes?.[Math.random() * takes.length | 0] ?? this.clips.get(name)
     if (!clip) {
       clip = synthesize(context, name)
       if (!clip) return
       this.clips.set(name, clip)
     }
+    const count = this.plays[name] ??= {recorded: 0, synth: 0}
+    count[takes ? 'recorded' : 'synth']++
     if (this.voices.size >= 24) {
       const oldest = this.voices.values().next().value!
       oldest.stop()

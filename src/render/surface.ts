@@ -14,7 +14,7 @@ export function texture(w:number,h:number,paint:(c:CanvasRenderingContext2D)=>vo
   return t
 }
 
-export function road(){
+export function road(asphalt:HTMLImageElement){
   const rand=random(717)
   const map=texture(2048,2048,c=>{
     c.translate(1024,1024);c.scale(20,20)
@@ -22,6 +22,16 @@ export function road(){
       c.fillStyle=fill;c.fillRect(x,z,w,d)
     }
     rect(-52,-52,104,104,'#535254')
+    // Bake the CC0 aggregate into the existing atlas before painting sidewalks and markings.
+    const pattern=c.createPattern(asphalt,'repeat')
+    if(pattern){
+      const meterScale=4.5/asphalt.naturalWidth
+      pattern.setTransform(new DOMMatrix().scale(meterScale))
+      c.globalAlpha=.82
+      c.fillStyle=pattern
+      c.fillRect(-52,-52,104,104)
+      c.globalAlpha=1
+    }
     for(const b of [...buildings,{x:14,z:14,w:15,d:14}]){
       c.save()
       c.beginPath();c.roundRect(b.x-b.w/2-1.68,b.z-b.d/2-1.98,b.w+3.36,b.d+3.96,.8)
@@ -77,7 +87,7 @@ export function road(){
     }
     const img=c.getImageData(0,0,2048,2048),data=img.data
     for(let i=0;i<data.length;i+=4){
-      const n=rand()*48-24
+      const n=rand()*24-12
       data[i]+=n;data[i+1]+=n;data[i+2]+=n
     }
     c.putImageData(img,0,0)

@@ -4,7 +4,7 @@ import {buildings} from '../sim/world'
 import {road,texture,random} from './surface'
 import type {GLTF} from 'three/addons/loaders/GLTFLoader.js'
 
-export function buildCity(scene:T.Scene,bundles:GLTF[]){
+export function buildCity(scene:T.Scene,bundles:GLTF[],asphalt:HTMLImageElement){
   const rand=random(71)
   const groups=new Map<string,{matrix:T.Matrix4,color:number}[]>()
   const pose=new T.Object3D()
@@ -14,7 +14,7 @@ export function buildCity(scene:T.Scene,bundles:GLTF[]){
     pose.updateMatrix()
     groups.get(name)!.push({matrix:pose.matrix.clone(),color:tint})
   }
-  scene.add(road())
+  scene.add(road(asphalt))
   for(const [name,x,z,a] of placements)place(name,x,.012,z,a)
   const labels=['HOTEL','PHARMACY','MARKET','PARKING','DINER','EAST BANK','GARAGE','LIQUOR']
   const signs=labels.map((label,i)=>{
@@ -70,17 +70,25 @@ export function buildCity(scene:T.Scene,bundles:GLTF[]){
       }
     }
   }
+  const instanceMatrix=new T.Matrix4()
   for(const [key,list] of groups){
-    const source=bundles.map(g=>g.scene.getObjectByName(key)).find(Boolean) as T.Mesh
-    if(!source?.isMesh)throw Error('Missing mesh '+key)
-    source.updateWorldMatrix(true,false)
-    const mesh=new T.InstancedMesh(source.geometry,source.material,list.length)
-    for(const [i,item] of list.entries()){
-      mesh.setMatrixAt(i,item.matrix.multiply(source.matrixWorld))
-      mesh.setColorAt(i,new T.Color(item.color))
-    }
-    mesh.castShadow=key!=='Debris';mesh.receiveShadow=true
-    scene.add(mesh)
+    const source=bundles.map(g=>g.scene.getObjectByName(key)).find(Boolean)
+    if(!source)throw Error('Missing model '+key)
+    source.updateWorldMatrix(true,true)
+    let parts=0
+    source.traverse(object=>{
+      if(!(object instanceof T.Mesh))return
+      const mesh=new T.InstancedMesh(object.geometry,object.material,list.length)
+      mesh.name=key+(parts?' part '+(parts+1):'')
+      for(const [i,item] of list.entries()){
+        mesh.setMatrixAt(i,instanceMatrix.multiplyMatrices(item.matrix,object.matrixWorld))
+        mesh.setColorAt(i,new T.Color(item.color))
+      }
+      mesh.castShadow=key!=='Debris';mesh.receiveShadow=true
+      scene.add(mesh)
+      parts++
+    })
+    if(!parts)throw Error('Missing mesh '+key)
   }
   // Sagging telephone lines above the street.
   const wires:number[]=[]

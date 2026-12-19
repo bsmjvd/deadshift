@@ -5,6 +5,7 @@ from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
 sys.path.insert(0, os.path.dirname(__file__))
 from pipeline import begin, finish
+from quaternius import PROPS, replace_models
 
 begin()
 iron, steel, black, white = '444745', '838887', '191d21', 'f4efd4'
@@ -249,4 +250,5 @@ for build in [lamp,signal,bench,rubbish,barrier,cone,stop,debris,tree,crate]:
         faces,verts,paint=[],[],[]
         build()
         output(build.__name__.title()+('_LOD1' if lod else ''))
+replace_models(PROPS)
 finish('props')

@@ -20,7 +20,7 @@
 // All regression checks are collected and reported first, then fail together at the end (like
 // tests/cover.mjs). Instrument sanity assertions still hard-fail immediately: Medium preset
 // (quality 1, lod 18, pixelRatio 0.85), enemy id 2, player at (0,6), active LOD0 RunnerGlow
-// SkinnedMesh with 212 verts, 95 sample records, moving eyes, three overlays, no page/console
+// SkinnedMesh with 256 verts, 95 sample records, moving eyes, three overlays, no page/console
 // errors.
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
@@ -257,7 +257,7 @@ try {
       active.traverse(o => { if (o === mesh) insideActive = true })
       if (!insideActive) fail('glow mesh is not inside the active Runner model')
       const pos = mesh.geometry.attributes.position
-      if (pos.count !== 212) fail('RunnerGlow LOD0 vertex count expected 212, got ' + pos.count)
+      if (pos.count !== 256) fail('RunnerGlow LOD0 vertex count expected 256, got ' + pos.count)
       const dEnemy = Math.hypot(p.x - e.x, p.z - e.z)
       if (dEnemy > view.detail.lod) fail('enemy distance ' + dEnemy + ' exceeds Medium LOD ' + view.detail.lod + ' at tick ' + tick)
 
@@ -846,7 +846,7 @@ try {
   assert.equal(t1.model, 'Runner', 'tick 1 active model Runner (LOD0, 10 m < 18 m)')
   assert.equal(t1.material, 'RunnerGlow', 'tick 1 active glow material RunnerGlow')
   assert.equal(t1.skinned, true, 'tick 1 glow mesh is a SkinnedMesh')
-  assert.equal(t1.vertices, 212, 'tick 1 RunnerGlow LOD0 vertex count 212')
+  assert.equal(t1.vertices, 256, 'tick 1 RunnerGlow LOD0 vertex count 256')
   assert.equal(t1.visible, true, 'tick 1 glow mesh and ancestors visible')
   assert.equal(t1.lodAncestor, null, 'tick 1 glow mesh is not a LOD mesh')
   assert.deepEqual(measure.info.preset, {
@@ -1000,20 +1000,20 @@ try {
     assert.equal(s.shot.impact.head, true, 'stale-pose fallback aim must be a head hit')
   })
 
-  check('section two LODs: Low preset selects Runner_LOD1 (65-vert SkinnedMesh /Glow/) and 20/20 head', () => {
+  check('section two LODs: Low preset selects Runner_LOD1 (222-vert SkinnedMesh /Glow/) and 20/20 head', () => {
     const s = sections.lod1
     assert.ok(s?.ok, 'lod1 section threw: ' + s?.error)
     assert.equal(s.first.model, 'Runner_LOD1', 'first Low-preset draw at ~10 m must be Runner_LOD1')
     assert.equal(s.first.skinned, true, 'LOD1 glow mesh must be a SkinnedMesh')
     assert.match(s.first.material, /Glow/, 'LOD1 glow material must match /Glow/')
     assert.equal(s.first.material, 'RunnerGlow', 'LOD1 glow material name')
-    assert.equal(s.first.vertices, 65, 'RunnerGlow LOD1 vertex count expected 65')
+    assert.equal(s.first.vertices, 222, 'RunnerGlow LOD1 vertex count expected 222')
     assert.ok(s.first.detail.lod === 9 && s.first.detail.near === 12 && s.first.detail.rate === 0.1,
       'Low preset detail expected {lod:9, near:12, rate:0.1}, got ' + JSON.stringify(s.first.detail))
     assert.equal(s.shots.length, 20, 'twenty LOD1 shots')
     for (const shot of s.shots) {
       assert.equal(shot.model, 'Runner_LOD1', `LOD tick ${shot.tick} must render Runner_LOD1 at ~10 m under Low, got ${shot.model} (distance ${shot.distance})`)
-      assert.equal(shot.vertices, 65, `LOD tick ${shot.tick} glow mesh must be the 65-vertex LOD1 mesh, got ${shot.vertices}`)
+      assert.equal(shot.vertices, 222, `LOD tick ${shot.tick} glow mesh must be the 222-vertex LOD1 mesh, got ${shot.vertices}`)
       assert.equal(shot.result, 'head', `LOD tick ${shot.tick} (${shot.model}) aimed at its skinned glow centroid must be head, got ${shot.result} (${JSON.stringify(shot.impact)})`)
       assert.equal(shot.impact.blood, true, `LOD tick ${shot.tick} must be a blood hit`)
       assert.equal(shot.impact.head, true, `LOD tick ${shot.tick} must be a head hit`)

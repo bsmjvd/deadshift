@@ -4,6 +4,7 @@ from math import cos, sin, pi
 from mathutils import Vector, Matrix
 sys.path.insert(0, os.path.dirname(__file__))
 from pipeline import begin, finish
+from quaternius import VEHICLES, replace_models
 
 begin()
 rng = random.Random(7281)
@@ -200,4 +201,5 @@ def vehicle(name):
 
 for name in ['Sedan','Patrol','Ambulance']:
     vehicle(name)
+replace_models(VEHICLES)
 finish('vehicles')
