@@ -1,6 +1,6 @@
 import type {Game} from '../sim/game'
 import {offers,profile} from '../sim/progression'
-import {weapons} from '../sim/weapons'
+import {weapons,knife} from '../sim/weapons'
 import {waves} from '../sim/waves'
 import {thumbs} from '../render/thumbs'
 import {silhouettes} from './hud'
@@ -94,7 +94,7 @@ export function shop(g:Game){
     ${gear('armor','Armor +40',`Armor ${Math.round(p.armor)} / 100`,armorState,'Full','','Absorbs incoming damage before health. Caps at 100.')}
     ${gear('health','Health +40',`Health ${Math.round(p.health)} / 100`,healthState,'Full','','Restores 40 health. Caps at 100.')}
     ${gear('refill','Refill reserves',refillFull?'All reserves full':'Tops up owned guns',refillFull,'Full','','Refills the reserve ammo of every weapon you own.')}</div>`
-  const first=held>=0?weaponInfo(g,held):`<h3>Wraith Karambit<span>Melee</span></h3><p>Your knife is always with you.</p>`
+  const first=held>=0?weaponInfo(g,held):`<h3>${knife.name}<span>Melee</span></h3><p>Your knife is always with you.</p>`
   home=first
   return `<section class="panel"><header class="bar">
       <div class="title"><h2>Supply drop</h2><span>Wave ${g.director.wave} cleared</span></div>

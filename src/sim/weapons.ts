@@ -9,8 +9,8 @@ export const weapons = [
   {id:'burst',name:'TR-3 Burst',damage:40,rpm:900,mag:30,reload:2.05,kick:.021,range:85,spread:.009,reserve:210,head:2.6,auto:false,burst:3,pellets:1,sight:.131,muzzle:.357},
   {id:'lmg',name:'Hammer LMG',damage:31,rpm:720,mag:100,reload:4.2,kick:.036,range:70,spread:.028,reserve:300,head:2,auto:true,burst:1,pellets:1,sight:.146,muzzle:.755},
 ]
-// The always-owned melee knife (an original design). Slash sweeps 3 rays across a 50 degree arc.
-export const knife={id:'knife',name:'Wraith Karambit',speed:1.08,inspect:2.2,
+// The always-owned melee knife. Slash sweeps 3 rays across a 50 degree arc.
+export const knife={id:'knife',name:'Reaver Karambit',speed:1.08,inspect:2.2,
   slash:{damage:35,cooldown:.45,reach:1.9,arc:50*Math.PI/180,rays:3,head:1.5},
   stab:{damage:85,cooldown:1,reach:1.6,arc:0,rays:1,head:1.5}}
 export type Strike=typeof knife.slash

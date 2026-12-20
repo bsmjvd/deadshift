@@ -1,4 +1,4 @@
-// Phase 5 knife viewmodel: V draws the Wraith Karambit and hides the current gun, V again restores the
+// Phase 5 knife viewmodel: V draws the Reaver Karambit and hides the current gun, V again restores the
 // gun; left click slashes (0.45 s cooldown), right click stabs (1 s), F starts the 2.2 s inspect and any
 // action cancels it; the scroll wheel reaches the knife; the guns still fire and reload. Captures
 // 1500x816 screenshots into test-results/phase5/. Needs a dev server: BASE_URL ?? http://localhost:5183.
@@ -21,6 +21,25 @@ try {
   await page.click('[data-id=loadout]')
   await page.click('[data-id=start]')
   await page.waitForFunction(() => document.pointerLockElement)
+  const mismatches = await page.evaluate(() => {
+    const {root, rigs, karambit} = view.gun
+    const surfaces = node => {
+      const names = []
+      node.traverse(o => { if (o.isMesh) names.push(o.material.name) })
+      return names.sort().join('|')
+    }
+    const missing = []
+    for (const id of rigs.keys()) {
+      for (const part of ['arm_r', 'arm_l', 'arm_l_mag']) {
+        const side = part === 'arm_r' ? 'right' : 'left'
+        const source = karambit.scene.getObjectByName(side + '_hand_surface')
+        const arm = root.getObjectByName(id + '_' + part)
+        if (!arm || !surfaces(source) || surfaces(arm) !== surfaces(source)) missing.push(id + '_' + part)
+      }
+    }
+    return missing
+  })
+  assert.deepEqual(mismatches, [], 'all gun grips and reload hands use the melee glove surfaces')
   await page.evaluate(() => {
     const g = debugGame()
     g.enemies = []
@@ -37,16 +56,17 @@ try {
   const state = () => page.evaluate(() => {
     const g = debugGame(), a = g.guns, v = view.gun
     const knife = v.root.getObjectByName('knife'), gun = v.root.getObjectByName(a.current.id)
+    const wrist=v.root.getObjectByName("right_arm_ctrl")
     return {
       knifeOn: a.knife, slot: a.slot, id: a.current.id,
       knifeVisible: !!knife?.visible, gunVisible: !!gun?.visible,
-      knifeNode: !!knife, knifeFrame: !!v.root.getObjectByName('knife_frame'),
-      knifeArm: !!v.root.getObjectByName('knife_arm_r'), knifeRig: v.rigs.has('knife'),
+      knifeNode: !!knife, knifeFrame: !!v.root.getObjectByName('weapon_socket'),
+      knifeArm: !!v.root.getObjectByName('right_hand_surface'), knifeRig: v.karambit.scene===knife,
       swing: a.swing, cooldown: +a.cooldown.toFixed(3), inspect: +a.inspect.toFixed(3),
       shots: g.shots, ammo: a.ammo[a.slot], reload: a.reload, swap: +a.swap.toFixed(3),
-      // The knife motion rides on the glTF scene root in camera space (as the guns' hip pose does).
-      pose: {x: +v.root.position.x.toFixed(4), y: +v.root.position.y.toFixed(4), z: +v.root.position.z.toFixed(4),
-        rx: +v.root.rotation.x.toFixed(4), ry: +v.root.rotation.y.toFixed(4), rz: +v.root.rotation.z.toFixed(4)},
+      // Sample the animated arm control in camera space.
+      pose: {x: +wrist.position.x.toFixed(4), y: +wrist.position.y.toFixed(4), z: +wrist.position.z.toFixed(4),
+        rx: +wrist.rotation.x.toFixed(4), ry: +wrist.rotation.y.toFixed(4), rz: +wrist.rotation.z.toFixed(4)},
     }
   })
   const snap = async name => { await page.screenshot({path: `${out}/${name}.png`}) }
@@ -77,9 +97,16 @@ try {
   s = await state()
   assert.equal(s.knifeVisible, true, 'V shows the knife')
   assert.equal(s.gunVisible, false, 'V hides the gun')
-  assert.ok(s.knifeNode && s.knifeFrame && s.knifeArm, 'weapons.glb carries knife, knife_frame and knife_arm_r')
+  assert.ok(s.knifeNode && s.knifeFrame && s.knifeArm, 'knife rig includes the mounted frame and right arm')
   assert.ok(s.knifeRig, 'the viewmodel compiled a knife rig')
   await settle(.5)
+  const reaver = await page.evaluate(() => {
+    const frame = view.gun.karambit.blade
+    return {finishes: frame.children.map(m => m.material.name), pivot: frame.position.length()}
+  })
+  assert.ok(reaver.finishes.includes('Carmine | honed edge') && reaver.finishes.includes('Sterling | ring'))
+  assert.equal(reaver.finishes.length, 8, 'one batch per Reaver finish')
+  assert.ok(reaver.pivot < 1e-6, 'mesh origin coincides with the socket')
   await snap('02-knife-idle')
   const rest = await state()
 
@@ -118,18 +145,21 @@ try {
   s = await state()
   assert.ok(dist(s.pose, rest.pose) > .04, `the knife raises for the inspect (pose delta ${dist(s.pose, rest.pose)})`)
   await snap('05-knife-inspect-1')
-  await page.waitForTimeout(520)
+  // Capturing a screenshot also advances the simulation.
+  await page.waitForFunction(() => debugGame().guns.inspect <= 1.45)
   s = await state()
   const mid = await state()
   assert.ok(dist(mid.pose, rest.pose) > .04, 'the inspect spin keeps the knife away from rest')
   assert.ok(s.inspect > 0 && s.inspect < 2, `inspect counts down, got ${s.inspect}`)
   await snap('06-knife-inspect-2')
-  await page.waitForTimeout(520)
-  await snap('07-knife-inspect-3')
+  await page.waitForFunction(() => debugGame().guns.inspect <= .95)
   const phases = await page.evaluate(() => ({
-    p: +(1 - debugGame().guns.inspect / 2.2).toFixed(2), spin: view.gun.root.rotation.z.toFixed(2),
+    p: +(1 - debugGame().guns.inspect / 2.2).toFixed(2), attached: view.gun.karambit.blade.parent.name,
   }))
+  await snap('07-knife-inspect-3')
   assert.ok(phases.p > .5 && phases.p < .98, `inspect is mid-flourish (phase ${phases.p})`)
+
+  assert.equal(phases.attached, 'weapon_socket')
 
   // Any action cancels the inspect: a slash zeroes it and starts the swing instead.
   await page.mouse.down(); await page.mouse.up()

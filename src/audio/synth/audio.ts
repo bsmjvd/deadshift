@@ -224,7 +224,7 @@ const recorded: Record<string, number> = {
   pistol: 1, shotgun: 1, rifle: 1, smg: 1, sniper: 1, revolver: 1, burst: 1, lmg: 1,
   growl: 5, bite: 3, death: 3, roar: 2, volley: 1, foot: 5, run: 5,
   reload: 2, switch: 2, empty: 2, shell: 3, hit: 4, head: 2, hurt: 3,
-  // Wraith Karambit: slash whooshes, the stab thrust, wet stab hits, the inspect spin and the draw.
+  // Reaver Karambit: slash whooshes, the stab thrust, wet stab hits, the inspect spin and the draw.
   slash: 2, stab: 1, stabhit: 2, spin: 2, draw: 2,
 }
 

@@ -34,11 +34,11 @@ export class View {
     e.pose=undefined
     actor.root.removeFromParent();this.actors.delete(e);this.spare.push(actor)
   }
-  constructor(readonly infected:GLTF,readonly roadworker:GLTF,weapons:GLTF,readonly supplies:GLTF,city:GLTF[],asphalt:HTMLImageElement){
+  constructor(readonly infected:GLTF,readonly roadworker:GLTF,weapons:GLTF,reaver:GLTF,readonly supplies:GLTF,city:GLTF[],asphalt:HTMLImageElement){
     const {scene,camera,renderer}=this
     Actor.prepare(infected)
     Actor.prepare(roadworker)
-    this.gun=new Viewmodel(weapons)
+    this.gun=new Viewmodel(weapons,reaver)
     camera.add(this.gun.root)
     document.body.append(renderer.domElement)
     scene.add(camera)

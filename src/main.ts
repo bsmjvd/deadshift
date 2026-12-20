@@ -1,4 +1,5 @@
 import './style.css'
+import reaverUrl from '../FPS/Karambit/Karambit.glb?url'
 import {ImageLoader} from 'three'
 import {AudioEngine} from './audio/synth/audio'
 import {loader} from './render/models'
@@ -16,9 +17,10 @@ const audio=new AudioEngine()
 const overlay=document.querySelector<HTMLElement>('#hud')!
 const view=await Promise.all([
   Promise.all(['infected','walker-baku','weapons','supplies','city','vehicles','props'].map(n=>loader.loadAsync('/assets/'+n+'.glb'))),
+  loader.loadAsync(reaverUrl),
   new ImageLoader().loadAsync('/assets/textures/asphalt-02.webp'),
 ])
-  .then(([[infected,roadworker,weapons,supplies,...city],asphalt])=>new View(infected,roadworker,weapons,supplies,city,asphalt))
+  .then(([[infected,roadworker,weapons,supplies,...city],reaver,asphalt])=>new View(infected,roadworker,weapons,reaver,supplies,city,asphalt))
   .catch(e=>{
     const main=document.querySelector('main')!
     main.innerHTML='<section class="panel"><h2>Could not start</h2><p></p></section>'
